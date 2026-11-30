@@ -35,6 +35,7 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
     # Only granted from the terminal (`flask make-admin`), never through a web form.
     is_admin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("0"))
+    is_banned = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("0"))
     items = db.relationship("Item", back_populates="user", passive_deletes="all")
     claims = db.relationship("Claim", back_populates="claimant", passive_deletes="all")
 
@@ -161,3 +162,27 @@ class Notification(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     claim = db.relationship("Claim")
     message = db.relationship("Message")
+
+class Report(db.Model):
+    __tablename__ = "reports"
+    __table_args__ = (
+        db.checkConstraint("target_item_id IS NULL OR target_user IS NULL", name="report_single_target"),
+        db.checkConstraint("status IN ('open', 'dismissed', 'actioned')", name="report_status"),
+        db.checkConstraint("length(trim(reason)) BETWEEN 1 AND 40", name="report_reason_length"),
+        db.checkConstraint("details is NULL OR length(details) <= 500", name="report_details_length"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    reporter_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
+    target_item_id = db.Column(db.Integer, db.ForeignKey("items.id", ondelete="SET NULL"), nullable=True, index=True)
+    target_user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    reviewer_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reason = db.Column(db.String(40), nullable=False)
+    details = db.Column(db.String(500), nullable=True)
+    status = db.Column(db.String(12), nullable=False, default="open", server_default="open", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    reporter = db.relationship("User", foreign_keys=[reporter_id])
+    target_user = db.relationship("User", foreign_keys=[target_user_id])
+    target_item = db.relationship("Item", foreign_keys=[target_item_id])
+    reviewer = db.relationship("User", foreign_keys=[reviewer_id])
