@@ -25,7 +25,8 @@
 | Jaycob Campos | ML Lead / ML Engineer | Trained the CNN, 5c | 3.5 |
 | Nick Heyer    | Security | Admin role, Usernames, Rate Limiting, Auto-close, and Login Wall | 5.0 |
 | Khang Phan    | Backend Lead / Profiles Dev | Profiles backend | 2.0 |
-| **Total** | | | **23.0** |
+| Khang Phan    | Backend Lead | Profile tests, project structure reorganization | 1.0 |
+| **Total** | | | **24.0** |
 
 
 ## Sprint 3
@@ -33,4 +34,5 @@
 | Name | Role | Work (Req IDs) | Hours |
 |---|---|---|---|
 | Jaycob Campos | Project Manager | Sprint 3 board update and assigned owners | 1.0 |
-| **Total** | | | **1.0** |
+| Khang Phan    | Reports Dev | 26, 27, 30, 35 | 3.0 |
+| **Total** | | | **4.0** |
