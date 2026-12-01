@@ -27,3 +27,10 @@
 | Khang Phan    | Backend Lead / Profiles Dev | Profiles backend | 2.0 |
 
 | **Total** | | | **23.0** |
+
+
+## Sprint 3
+
+| Name | Role | Work (Req IDs) | Hours |
+|---|---|---|---|
+| Jaycob Campos | Project Manager | Sprint 3 board update and assigned owners | 1.0 |
