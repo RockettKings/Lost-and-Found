@@ -80,6 +80,8 @@ def create_app(test_config=None):
     from app.profiles.pages import profile_pages_bp
     from app.profiles.routes import profiles_bp
     from app.reports.routes import reports_bp
+    from app.reports.pages import admin_reports_bp
+    from app.moderation.pages import moderation_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(claims_bp)
@@ -90,6 +92,8 @@ def create_app(test_config=None):
     app.register_blueprint(profile_pages_bp)
     app.register_blueprint(profiles_bp)
     app.register_blueprint(reports_bp)
+    app.register_blueprint(admin_reports_bp)
+    app.register_blueprint(moderation_bp)
 
     from app.cli import register_cli
     from app.posts.expiry import maybe_close_expired_posts

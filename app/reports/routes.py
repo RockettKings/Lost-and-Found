@@ -51,6 +51,9 @@ def report_post(item_id):
     if item is None:
         return jsonify(error="Post not found."), 404
 
+    if item.user_id == current_user.id:
+        return jsonify(error="You cannot report your own post."), 400
+
     if not request.is_json:
         return jsonify(error="Use application/json."), 400
 
