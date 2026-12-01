@@ -3,7 +3,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import text
@@ -119,14 +119,25 @@ def create_app(test_config=None):
 
     @app.before_request
     def require_login():
-        if current_user.is_authenticated or request.endpoint in public_endpoints:
-            return None
-        if request.path.startswith("/api/"):
-            return jsonify(error="Authentication required."), 401
-        # Send visitors to the login page, then back to where they were going.
-        target = request.full_path if request.query_string else request.path
-        next_url = None if target == "/" else target
-        return redirect(url_for("auth.login", next=next_url))
+        # Handle unauthenticated users first.
+        if not current_user.is_authenticated:
+            if request.endpoint in public_endpoints:
+                return None
+            if request.path.startswith("/api/"):
+                return jsonify(error="Authentication required."), 401
+
+            # Send visitors to login then back to where they were going.
+            target = request.full_path if request.query_string else request.path
+            next_url = None if target == "/" else target
+            return redirect(url_for("auth.login", next=next_url))
+
+        # Restrict banned users.
+        if (current_user.is_banned and not current_user.is_admin
+        and request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.endpoint != "auth.logout"):
+            message = "Your account is restricted from posting and interacting."
+            if request.path.startswith("/api/"):
+                return jsonify(error=message), 403
+            abort(403, description=message)
 
     @app.before_request
     def auto_close_old_posts():

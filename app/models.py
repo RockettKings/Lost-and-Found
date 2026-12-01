@@ -166,10 +166,10 @@ class Notification(db.Model):
 class Report(db.Model):
     __tablename__ = "reports"
     __table_args__ = (
-        db.checkConstraint("target_item_id IS NULL OR target_user IS NULL", name="report_single_target"),
-        db.checkConstraint("status IN ('open', 'dismissed', 'actioned')", name="report_status"),
-        db.checkConstraint("length(trim(reason)) BETWEEN 1 AND 40", name="report_reason_length"),
-        db.checkConstraint("details is NULL OR length(details) <= 500", name="report_details_length"),
+        db.CheckConstraint("target_item_id IS NULL OR target_user_id IS NULL", name="report_single_target"),
+        db.CheckConstraint("status IN ('open', 'dismissed', 'actioned')", name="report_status"),
+        db.CheckConstraint("length(trim(reason)) BETWEEN 1 AND 40", name="report_reason_length"),
+        db.CheckConstraint("details is NULL OR length(details) <= 500", name="report_details_length"),
     )
 
     id = db.Column(db.Integer, primary_key=True)
