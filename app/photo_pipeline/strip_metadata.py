@@ -1,5 +1,6 @@
 from PIL import ExifTags, Image, ImageOps
 from pillow_heif import register_heif_opener
+from .photo_settings import MAX_PHOTO_EDGE
 
 register_heif_opener()
 
@@ -32,13 +33,17 @@ def flatten_to_rgb(image):
     return image.convert("RGB")
 
 
-# Input: a validated photo as a file path or an uploaded file object.
-# Output: a new RGB PIL image with the pixels only, rotated upright. All
-#         metadata (GPS, camera info, color profile) is gone because the image
-#         is rebuilt from raw pixel bytes. Animated files keep their first frame.
-def strip_metadata(image_path):
-    with Image.open(image_path) as img:
-        img = ImageOps.exif_transpose(img)
-        img = flatten_to_rgb(img)
+def clean_image(image):
+    """Resize the opened photo, rotate it upright, and return clean RGB pixels."""
+    image.thumbnail((MAX_PHOTO_EDGE, MAX_PHOTO_EDGE))
+    ImageOps.exif_transpose(image, in_place=True)
+    clean = flatten_to_rgb(image)
+    clean.info.clear()
+    return clean
 
-        return Image.frombytes(img.mode, img.size, img.tobytes())
+
+def strip_metadata(image_path):
+    with Image.open(image_path) as image:
+        image = ImageOps.exif_transpose(image)
+        image = flatten_to_rgb(image)
+        return Image.frombytes(image.mode, image.size, image.tobytes())
