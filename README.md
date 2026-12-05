@@ -127,6 +127,13 @@ The guess is always a suggestion. The poster can change it, and the category
 they submit is the one saved. A low-confidence guess, an unreadable photo, or a
 missing weights file all leave the field blank rather than blocking the post.
 
+Photo search (Req 12) uses the same guess. The home page has a "Search by
+photo" form that calls `POST /api/posts/photo-search`, which returns the open
+found posts in the guessed category, newest first. Only found posts are shown,
+because the searcher is the one who lost the item. The search photo goes
+through the same validation as a post photo but is never stored. When the guess
+is below the threshold, the page offers keyword search instead.
+
 The model code reports 81.1% accuracy on the held-out test split. The experiment
 logs and model decision documents are not present in this checkout, so that
 accuracy has not been independently verified here. The training pipeline is
@@ -140,7 +147,7 @@ that is deliberately not in the repository.
 | `app/__init__.py` | App factory, configuration, error handlers, `/` and `/healthz` |
 | `app/models.py` | Users, items, claims, messages, and notifications |
 | `app/auth/` | Register, log in, log out |
-| `app/posts/` | Posts JSON API under `/api/posts`, photo handling, category guess |
+| `app/posts/` | Posts JSON API under `/api/posts`, photo handling, category guess, photo search |
 | `app/posts/pages.py`, `app/profiles/pages.py` | Post and profile HTML pages |
 | `app/claims/`, `app/messages/`, `app/notifications/` | Private claims, messages, and notifications |
 | `app/photo_pipeline/` | Validate an upload, strip EXIF and GPS, re-encode as JPEG |
@@ -151,7 +158,7 @@ that is deliberately not in the repository.
 | `tests/` | pytest suite and fixtures |
 | `documents/` | Architecture, sprint plans, requirements, meeting logs, and hour log |
 | `cnn.py`, `data_pipeline.py`, `ensemble.py` | Model training, the dataset split, and checkpoint ensembling |
-| `render.yaml`, `deploy/` | Hosting blueprint and the S3 IAM policy |
+| `render.yaml`, `deploy/` | Hosting blueprint, the S3 IAM policy, and `check_photo_path.py` for the Req 5g check on the hosted site |
 
 ## Admin commands
 
