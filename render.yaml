@@ -5,7 +5,10 @@ services:
     name: lost-and-found
     runtime: python
     plan: starter
-    buildCommand: pip install -r requirements.txt
+    # The hosted model runs on the CPU. Install CPU wheels before the other dependencies.
+    buildCommand: >-
+      pip install --index-url https://download.pytorch.org/whl/cpu torch==2.12.0+cpu torchvision==0.27.0+cpu
+      && pip install -r requirements.txt
     # Disks are available at runtime, not during build/pre-deploy commands.
     startCommand: flask --app run db upgrade && gunicorn run:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --access-logfile - --error-logfile -
     healthCheckPath: /healthz
