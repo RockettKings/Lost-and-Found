@@ -356,7 +356,7 @@ async function setupCategoryGuess() {
     const file = photoInput.files?.[0];
     if (!file) return;
 
-    // Never overwrite something the poster typed themselves.
+    // Never overwrite a category the poster already selected.
     if (categoryInput.value.trim()) return;
 
     const body = new FormData();
