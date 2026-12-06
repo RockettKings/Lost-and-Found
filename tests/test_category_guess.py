@@ -1,11 +1,16 @@
-"""Requirements 5e and 5f: predict() and the post form's category prefill.
+"""Req 13: held-out category accuracy and the post form's category prefill.
 
-Most of these fake predict(), the way the Req 5 plan describes: a high guess, a
-low guess, and a failure. The tests that need real weights skip when the
-checkpoint is absent, so teammates without best_weights.pt still get a green run.
+Real predictions use the fixed 93-photo test fixture. Form tests use fakes and
+still run without a checkpoint. Acceptance targets were set by the ML lead in
+documents/model-decisions.md; they are not inferred from the test results.
 """
 
+import csv
 import io
+import os
+from collections import Counter
+from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from PIL import Image
@@ -15,6 +20,82 @@ from app.categories import CATEGORIES
 
 
 GOOD_PASSWORD = "correct-horse-battery"
+SAMPLE_ROOT = Path(__file__).with_name("sample_photos")
+SAMPLE_PHOTOS = tuple(sorted(SAMPLE_ROOT.glob("*/*.jpg")))
+MIN_SAMPLE_ACCURACY = 0.70
+MIN_PREFILL_PRECISION = 0.90
+
+
+@pytest.fixture(scope="module")
+def real_model_weights():
+    """Honor the same optional checkpoint override as the application."""
+    path = Path(os.getenv("MODEL_WEIGHTS_PATH") or model_module.DEFAULT_WEIGHTS)
+    if not path.is_file():
+        pytest.skip(f"Req 13 real-model tests: model weights not found at {path}")
+    return path
+
+
+@pytest.fixture(scope="module")
+def sample_predictions(real_model_weights):
+    # Share the inference work across the three acceptance checks. Each photo
+    # still goes through the public predict(image_bytes) interface separately.
+    assert SAMPLE_PHOTOS, "Req 13 requires the labeled tests/sample_photos fixture."
+    return [
+        (photo.relative_to(SAMPLE_ROOT).as_posix(), photo.parent.name,
+         *model_module.predict(photo.read_bytes()))
+        for photo in SAMPLE_PHOTOS
+    ]
+
+
+def test_labeled_sample_fixture_is_complete_and_has_attribution():
+    """Keep the fixed evaluation set intact, even when weights are unavailable.
+
+    The ML lead documents the held-out split provenance in the fixture README.
+    These checks validate the supplied files and labels without a training run.
+    """
+    assert Counter(photo.parent.name for photo in SAMPLE_PHOTOS) == Counter(
+        {category: 3 for category in CATEGORIES}
+    ), "Expected three held-out photos for every trained category."
+    with (SAMPLE_ROOT / "ATTRIBUTION.csv").open(newline="", encoding="utf-8") as source:
+        attribution = list(csv.DictReader(source))
+    expected_files = {photo.relative_to(SAMPLE_ROOT).as_posix(): photo.parent.name
+                      for photo in SAMPLE_PHOTOS}
+    assert len(attribution) == len(expected_files) == 93
+    assert {row["file"]: row["category"] for row in attribution} == expected_files
+
+
+def test_sample_predictions_return_valid_categories_and_confidences(sample_predictions):
+    for filename, _expected, category, confidence in sample_predictions:
+        assert category in CATEGORIES, f"{filename}: unexpected category {category!r}"
+        assert 0.0 <= confidence <= 1.0, f"{filename}: invalid confidence {confidence!r}"
+
+
+def test_sample_predictions_meet_minimum_accuracy(sample_predictions, record_property):
+    correct = sum(category == expected for _, expected, category, _ in sample_predictions)
+    total = len(sample_predictions)
+    accuracy = correct / total
+    record_property("sample_correct", correct)
+    record_property("sample_total", total)
+    record_property("sample_accuracy", accuracy)
+    assert accuracy >= MIN_SAMPLE_ACCURACY, (
+        f"Req 13: {correct}/{total} photos correct ({accuracy:.1%}); "
+        f"minimum accuracy is {MIN_SAMPLE_ACCURACY:.0%}."
+    )
+
+
+def test_confident_sample_predictions_meet_minimum_precision(sample_predictions, record_property):
+    confident = [result for result in sample_predictions
+                 if result[3] >= model_module.CONFIDENCE_THRESHOLD]
+    assert confident, "No sample prediction met the prefill confidence threshold."
+    correct = sum(category == expected for _, expected, category, _ in confident)
+    precision = correct / len(confident)
+    record_property("confident_correct", correct)
+    record_property("confident_total", len(confident))
+    record_property("prefill_precision", precision)
+    assert precision >= MIN_PREFILL_PRECISION, (
+        f"Req 13: {correct}/{len(confident)} confident guesses correct ({precision:.1%}); "
+        f"minimum precision is {MIN_PREFILL_PRECISION:.0%}."
+    )
 
 
 def _jpeg_bytes(colour="blue", size=(64, 64)):
@@ -69,9 +150,7 @@ def test_threshold_is_in_range():
     assert 0.0 < model_module.CONFIDENCE_THRESHOLD < 1.0
 
 
-@pytest.mark.skipif(not model_module.DEFAULT_WEIGHTS.exists(),
-                    reason="best_weights.pt not present; train with cnn.py first")
-def test_real_checkpoint_loads_and_predicts():
+def test_real_checkpoint_loads_and_predicts(real_model_weights):
     """Guards against app/model.py's architecture drifting from cnn.py's."""
     category, confidence = model_module.predict(_jpeg_bytes())
     assert category in CATEGORIES
@@ -84,12 +163,24 @@ def test_guess_endpoint_requires_login(client):
     assert _upload(client).status_code == 401
 
 
-def test_guess_endpoint_returns_a_category_when_confident(client, app, monkeypatch):
+@pytest.mark.parametrize("prediction,expected", [
+    pytest.param(("wallet", 0.93), "wallet", id="high-confidence"),
+    pytest.param(("wallet", model_module.CONFIDENCE_THRESHOLD), "wallet", id="at-threshold"),
+    pytest.param(("wallet", model_module.CONFIDENCE_THRESHOLD - 0.0001), None,
+                 id="below-threshold"),
+    pytest.param((None, 0.0), None, id="prediction-unavailable"),
+])
+def test_guess_endpoint_uses_prediction_and_threshold(client, app, monkeypatch, prediction, expected):
     _account(client)
-    monkeypatch.setattr("app.posts.guess.guess_for_form", lambda _b: ("wallet", 0.93))
+    predict = Mock(return_value=prediction)
+    monkeypatch.setattr(model_module, "predict", predict)
     response = _upload(client)
     assert response.status_code == 200
-    assert response.json == {"category": "wallet", "confidence": 0.93}
+    assert response.json == {"category": expected, "confidence": round(prediction[1], 4)}
+    predict.assert_called_once()
+    # The public predictor receives validated image bytes, not the upload object.
+    with Image.open(io.BytesIO(predict.call_args.args[0])) as photo:
+        assert photo.format == "JPEG"
 
 
 def test_low_confidence_leaves_the_category_blank(client, app, monkeypatch):
