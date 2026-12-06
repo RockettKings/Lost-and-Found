@@ -273,6 +273,33 @@ def test_create_post_success(client, test_db):
     assert saved_item.user_id == user_id
 
 
+def test_create_post_accepts_other_category_but_not_made_up_ones(client, test_db):
+    _create_user(test_db, "student@example.edu")
+    _login(client, "student@example.edu")
+
+    data = _valid_post_data()
+    data["category"] = "Other"
+    response = client.post("/api/posts/", json=data)
+    assert response.status_code == 201
+    assert response.get_json()["post"]["category"] == "other"
+
+    data["category"] = "spaceship"
+    response = client.post("/api/posts/", json=data)
+    assert response.status_code == 400
+    assert response.get_json()["errors"]["category"] == "Choose a category from the list."
+
+
+def test_post_form_category_is_a_dropdown_ending_in_other(client, test_db):
+    _create_user(test_db, "student@example.edu")
+    _login(client, "student@example.edu")
+
+    page = client.get("/posts/new").get_data(as_text=True)
+    assert '<select id="category" name="category" required>' in page
+    assert '<option value="water_bottle">Water bottle</option>' in page
+    options = re.findall(r'<option value="([^"]*)"', page[page.index('id="category"'):page.index('id="listing_type"')])
+    assert options[0] == "" and options[-1] == "other"
+
+
 def test_create_post_reject_invalid_title(client, test_db):
     _create_user(test_db, "student@example.edu")
     _login(client, "student@example.edu")

@@ -12,17 +12,17 @@ def store_uploaded_photo(upload):
     """Return (new_photo_key, error_message).
 
     An empty file input means that no replacement was requested. The image
-    pipeline validates the actual file format, size, dimensions, and strips
-    metadata before the resulting JPEG is stored.
+    pipeline validates the actual file format, size, and dimensions. It resizes
+    the photo and strips metadata before saving the JPEG.
     """
     if upload is None or not (getattr(upload, "filename", "") or "").strip():
         return None, None
 
     try:
         upload.stream.seek(0)
-        from app.photo_pipeline.pipeline import process_photo
+        from app.photo_pipeline.pipeline import process_upload
 
-        cleaned_jpeg = process_photo(upload)
+        cleaned_jpeg = process_upload(upload)
         return save_photo(cleaned_jpeg), None
     except ValueError as error:
         return None, str(error) or "Please choose a valid image."

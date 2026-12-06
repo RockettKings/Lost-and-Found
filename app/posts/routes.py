@@ -9,7 +9,7 @@ from app.extensions import db, limiter
 from app.posts.photos import remove_stored_photo, store_uploaded_photo
 from app.models import Claim, Item
 from app.serializers import serialize_item
-from app.categories import CATEGORIES
+from app.categories import POST_CATEGORIES
 from app.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, positive_int
 
 posts_bp = Blueprint("posts", __name__, url_prefix="/api/posts")
@@ -105,7 +105,7 @@ def _validate_item_data(data, partial=False, allow_empty=False):
 
     if "category" in cleaned:
         cleaned["category"] = cleaned["category"].lower()
-        if cleaned["category"] not in CATEGORIES:
+        if cleaned["category"] not in POST_CATEGORIES:
             errors["category"] = "Choose a category from the list."
             cleaned.pop("category", None)
 
@@ -229,7 +229,7 @@ def get_post(post_id):
     return jsonify(post=_serialize(item)), 200
 
 @posts_bp.post("/")
-@limiter.limit("10 per minute;50 per hour")  # Stops spam posting.
+@limiter.limit(lambda: current_app.config["POST_CREATE_RATE_LIMIT"])
 def create_post():
     auth_error = _require_login()
     if auth_error:

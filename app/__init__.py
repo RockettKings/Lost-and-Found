@@ -1,9 +1,10 @@
 import os
+import re
 from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import text
@@ -35,6 +36,7 @@ def create_app(test_config=None):
         REMEMBER_COOKIE_SAMESITE="Lax",
         RATELIMIT_STORAGE_URI=os.getenv("RATELIMIT_STORAGE_URI", "memory://"),
         RATELIMIT_HEADERS_ENABLED=True,
+        POST_CREATE_RATE_LIMIT="10 per minute;50 per hour",
         # Open posts older than this are marked resolved automatically.
         POST_AUTO_CLOSE_DAYS=60,
         # Number of reverse proxies in front of the app (Render has one). Only trusted
@@ -98,6 +100,13 @@ def create_app(test_config=None):
     from app.cli import register_cli
     from app.posts.expiry import maybe_close_expired_posts
     register_cli(app)
+
+    @app.get("/design-photos/<path:name>")
+    def design_photo(name):
+        # Local stand-in for S3. Only files that match a real photo key are served.
+        if not re.fullmatch(r"items/[a-f0-9]{32}\.jpg", name):
+            abort(404)
+        return send_from_directory(Path(app.instance_path) / "design-photos", name)
 
     @app.get("/")
     def index():

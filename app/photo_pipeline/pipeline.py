@@ -10,7 +10,12 @@ from . import encode_photo
 #         the error to see what went wrong and what to do next.
 def process_photo(image):
     validate.check(image)
+    with strip_metadata.strip_metadata(image) as clean:
+        return encode_photo.to_jpeg_bytes(clean)
 
-    clean = strip_metadata.strip_metadata(image)
 
-    return encode_photo.to_jpeg_bytes(clean)
+def process_upload(image):
+    """Prepare a bounded JPEG for storage without decoding the original twice."""
+    with validate.open_validated(image, reduce_jpeg=True) as decoded:
+        with strip_metadata.clean_image(decoded) as clean:
+            return encode_photo.to_jpeg_bytes(clean)

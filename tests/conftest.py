@@ -13,8 +13,13 @@ MIGRATIONS = str(Path(__file__).resolve().parents[1] / "migrations")
 
 
 @pytest.fixture
-def app(tmp_path):
-    application = create_app({
+def app_config():
+    return {}
+
+
+@pytest.fixture
+def app(tmp_path, app_config):
+    config = {
         "TESTING": True,
         "APP_ENV": "testing",
         "SECRET_KEY": "database-tests-only",
@@ -24,7 +29,9 @@ def app(tmp_path):
         "WTF_CSRF_ENABLED": False,
         # Tests make many requests quickly; test_limits_and_expiry.py turns limits back on.
         "RATELIMIT_ENABLED": False,
-    })
+    }
+    config.update(app_config)
+    application = create_app(config)
     with application.app_context():
         upgrade(directory=MIGRATIONS)
     yield application

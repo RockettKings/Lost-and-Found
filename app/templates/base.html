@@ -5,28 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}Lost and Found{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.png') }}" type="image/png">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='posts.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </head>
-<body>
+<body class="{{ 'has-bottom-nav' if current_user.is_authenticated else '' }}">
   <header class="site-header">
-    <nav class="container nav">
-      <a class="brand" href="{{ url_for('index') }}">Lost and Found</a>
+    <nav class="container nav" aria-label="Top navigation">
+      <a class="brand" href="{{ url_for('index') }}">
+        <img class="brand-mark" src="{{ url_for('static', filename='logo.png') }}" alt="" width="26" height="26">
+        <span class="brand-name">Lost and Found</span>
+      </a>
       <div class="nav-links">
         {% if current_user.is_authenticated %}
-          <a class="button" href="{{ url_for('post_pages.create_post') }}">New post</a>
-          <a href="{{ url_for('messages.inbox') }}">Messages</a>
-          <a href="{{ url_for('notifications.inbox') }}">Notifications</a>
-          <a href="{{ url_for('claims.mine') }}">My claims</a>
+          <a
+            class="nav-icon-btn {{ 'is-active' if request.blueprint == 'notifications' else '' }}"
+            href="{{ url_for('notifications.inbox') }}"
+            aria-label="Notifications"
+            title="Notifications"
+            {% if request.blueprint == 'notifications' %}aria-current="page"{% endif %}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </a>
           <a class="nav-user" href="{{ url_for('profile_pages.mine') }}" title="My profile">@{{ current_user.display_name }}</a>
           <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="button secondary" type="submit">Log out</button>
+            <button class="button secondary nav-logout" type="submit">Log out</button>
           </form>
         {% else %}
-          <a href="{{ url_for('auth.login') }}">Log in</a>
-          <a href="{{ url_for('auth.register') }}">Sign up</a>
+          <a class="button secondary nav-logout" href="{{ url_for('auth.login') }}">Log in</a>
+          <a class="button nav-logout" href="{{ url_for('auth.register') }}">Sign up</a>
         {% endif %}
       </div>
     </nav>
@@ -40,5 +52,88 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+
+  {% if current_user.is_authenticated %}
+    {% set ep = request.endpoint or '' %}
+    {% set bp = request.blueprint or '' %}
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <div class="bottom-nav-inner">
+        <a
+          class="bottom-nav-link {{ 'is-active' if ep in ('index', 'post_pages.detail', 'post_pages.edit_post') else '' }}"
+          href="{{ url_for('index') }}"
+          {% if ep == 'index' %}aria-current="page"{% endif %}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5.5 9.5V20a1 1 0 0 0 1 1H10v-5.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V21h3.5a1 1 0 0 0 1-1V9.5"></path>
+          </svg>
+          <span class="bottom-nav-label">Home</span>
+        </a>
+
+        <a
+          class="bottom-nav-link {{ 'is-active' if bp == 'messages' else '' }}"
+          href="{{ url_for('messages.inbox') }}"
+          {% if bp == 'messages' %}aria-current="page"{% endif %}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8.5Z"></path>
+          </svg>
+          <span class="bottom-nav-label">Messages</span>
+        </a>
+
+        <a
+          class="bottom-nav-link is-create {{ 'is-active' if ep == 'post_pages.create_post' else '' }}"
+          href="{{ url_for('post_pages.create_post') }}"
+          {% if ep == 'post_pages.create_post' %}aria-current="page"{% endif %}
+        >
+          <span class="bottom-nav-icon-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+          </span>
+          <span class="bottom-nav-label">Post</span>
+        </a>
+
+        <a
+          class="bottom-nav-link {{ 'is-active' if bp == 'claims' else '' }}"
+          href="{{ url_for('claims.mine') }}"
+          {% if bp == 'claims' %}aria-current="page"{% endif %}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            <path d="m9.5 14 2 2 3.5-4"></path>
+          </svg>
+          <span class="bottom-nav-label">Claims</span>
+        </a>
+
+        {% if current_user.is_admin %}
+          <a
+            class="bottom-nav-link {{ 'is-active' if bp == 'admin_reports' else '' }}"
+            href="{{ url_for('admin_reports.index') }}"
+            {% if bp == 'admin_reports' %}aria-current="page"{% endif %}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 21V4"></path>
+              <path d="M4 5h12l-2 4.5L16 14H4"></path>
+            </svg>
+            <span class="bottom-nav-label">Reports</span>
+          </a>
+        {% endif %}
+
+        <a
+          class="bottom-nav-link {{ 'is-active' if bp == 'profile_pages' or ep == 'auth.change_username' else '' }}"
+          href="{{ url_for('profile_pages.mine') }}"
+          {% if bp == 'profile_pages' %}aria-current="page"{% endif %}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8.5" r="4"></circle>
+            <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+          </svg>
+          <span class="bottom-nav-label">Profile</span>
+        </a>
+      </div>
+    </nav>
+  {% endif %}
 </body>
 </html>

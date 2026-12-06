@@ -38,3 +38,8 @@ CATEGORIES = {
     "watch",
     "water_bottle",
 }
+
+# Posters may pick "other" for items outside the trained labels. It is kept out
+# of CATEGORIES because the model's label list is built from that set.
+OTHER_CATEGORY = "other"
+POST_CATEGORIES = CATEGORIES | {OTHER_CATEGORY}
