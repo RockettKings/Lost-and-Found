@@ -46,7 +46,19 @@ def photo_url(key):
 
 
 def get_photo(key):
-    """Return a short-lived URL for showing a stored photo on its post."""
+    """Return a URL for showing a stored photo on its post.
+
+    With S3 configured this is a short-lived bucket URL. Locally, when no bucket
+    is set, a matching file under instance/design-photos is served instead so
+    the design database can show pictures without cloud credentials.
+    """
+    _check_key(key)
+    if not current_app.config.get("S3_BUCKET"):
+        from pathlib import Path
+
+        path = Path(current_app.instance_path) / "design-photos" / key
+        if path.is_file():
+            return f"/design-photos/{key}"
     return photo_url(key)
 
 
