@@ -60,10 +60,12 @@ function postCard(post) {
     : "";
   return `
     <li class="card post-card">
-      <a class="post-title" href="/posts/${post.id}">${escapeHtml(post.title)}</a>
-      <div class="tags">
-        <span class="tag ${post.listing_type}">${post.listing_type === "lost" ? "Lost" : "Found"}</span>
-        <span class="tag ${post.resolved ? "resolved" : "open"}">${post.resolved ? "Resolved" : "Open"}</span>
+      <div class="post-card-head">
+        <a class="post-title" href="/posts/${post.id}">${escapeHtml(post.title)}</a>
+        <div class="tags">
+          <span class="tag ${post.listing_type}">${post.listing_type === "lost" ? "Lost" : "Found"}</span>
+          <span class="tag ${post.resolved ? "resolved" : "open"}">${post.resolved ? "Resolved" : "Open"}</span>
+        </div>
       </div>
       <div class="meta">${escapeHtml(post.category)} · ${escapeHtml(post.date_reported)}</div>
       ${photo}
@@ -356,7 +358,7 @@ async function setupCategoryGuess() {
     const file = photoInput.files?.[0];
     if (!file) return;
 
-    // Never overwrite something the poster typed themselves.
+    // Never overwrite a category the poster already selected.
     if (categoryInput.value.trim()) return;
 
     const body = new FormData();
