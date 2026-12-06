@@ -155,39 +155,6 @@ main.container {
   min-width: 0;
 }
 
-.nav-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-pill);
-  color: var(--muted);
-  text-decoration: none;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.nav-icon-btn:hover {
-  background: var(--surface-subtle);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.nav-icon-btn.is-active {
-  background: var(--surface-subtle);
-  color: var(--text);
-}
-
-.nav-icon-btn svg {
-  width: 19px;
-  height: 19px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .nav-user {
   display: inline-block;
   padding: 0.35rem 0.7rem;
@@ -216,7 +183,6 @@ main.container {
 }
 
 .brand,
-.nav-icon-btn,
 .nav-links form,
 .nav-logout {
   flex-shrink: 0;
@@ -913,6 +879,30 @@ article .actions {
   background: var(--surface);
   border: 1px solid var(--border);
   border-bottom-left-radius: 6px;
+}
+
+/* Req 48: prompts and decisions the app sends, centered so they read as system notes. */
+.bubble.automated {
+  align-self: center;
+  max-width: min(90%, 28rem);
+  background: var(--surface-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+}
+
+.bubble-label {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.composer-prompt {
+  margin: 0 0 1rem;
 }
 
 .composer h2 {

@@ -4,7 +4,8 @@ An open post is closed POST_AUTO_CLOSE_DAYS (60) after it was created. Closing i
 - marks it resolved and auto_closed, so it leaves the open listings but is not
   counted as a returned item in resolved history or profile stats;
 - denies any pending claims on it, since a claim can only be approved while the
-  post is open, and notifies each claimant the same way a manual denial does.
+  post is open, and notifies each claimant the same way a manual denial does,
+  including the not-a-match message in their conversation (Req 49).
 """
 
 import time
@@ -14,6 +15,7 @@ from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
+from app.messages.service import add_claim_decision_message
 from app.models import Claim, Item, Notification, utc_now
 
 CHECK_INTERVAL_SECONDS = 60 * 60
@@ -44,6 +46,7 @@ def close_expired_posts(days=None, now=None):
     for claim in pending_claims:
         claim.status = "denied"
         db.session.add(Notification(user_id=claim.claimant_id, type="claim_denied", claim=claim))
+        add_claim_decision_message(claim, "denied")  # Req 49
 
     # One transaction: posts, claims, and notifications change together or not at all.
     db.session.commit()

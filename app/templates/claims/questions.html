@@ -4,13 +4,19 @@
 <div class="card narrow">
   <h1>Ownership questions</h1>
   <p>{{ item.title }}</p>
-  <p>Ask 1–3 questions that help identify the owner. Keep identifying answers out of the public post.</p>
-  {% if locked %}<p>Questions are locked because a claim has been submitted or the item is resolved.</p>{% endif %}
+  {# Req 51: these are asked automatically; the poster never has to write any. #}
+  <p>Anyone who says this item is theirs is asked these questions automatically:</p>
+  <ol class="default-questions">
+    {% for question in default_questions %}<li>{{ question }}</li>{% endfor %}
+  </ol>
+  <p>You can add up to 3 more if you know something only the owner would, like what's inside. This is optional. Keep identifying answers out of the public post.</p>
+  {% if locked %}<p>Questions are locked because someone has already contacted you about this item, or it's resolved.</p>{% endif %}
   <form method="post">
     {{ form.hidden_tag() }}
     {% for field in form.questions %}
       <div class="field">
-        {{ field.label }} {{ field(maxlength=200, readonly=locked) }}
+        <label for="{{ field.id }}">Extra question {{ loop.index }} (optional)</label>
+        {{ field(maxlength=200, readonly=locked) }}
         {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
       </div>
     {% endfor %}

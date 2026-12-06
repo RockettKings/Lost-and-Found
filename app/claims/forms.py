@@ -18,8 +18,7 @@ class QuestionsForm(FlaskForm):
     def validate_questions(self, field):
         if sum(key.startswith("questions-") for key in request.form) > 3:
             raise ValidationError("Use at most three ownership questions.")
-        if not any(entry.data for entry in field):
-            raise ValidationError("Enter at least one ownership question.")
+        # Req 51: the category's questions are always asked, so extra ones are optional.
 
 
 class ClaimForm(FlaskForm):

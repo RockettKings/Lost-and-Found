@@ -7,7 +7,9 @@ from wtforms import TextAreaField
 from wtforms.validators import DataRequired, Length
 
 from app.extensions import db
-from app.messages.service import add_message, conversation_messages, unread_message_count
+from app.claims.service import start_claim_from_message
+from app.messages.service import (add_message, conversation_messages, first_contact_prompt,
+                                  unread_message_count)
 from app.models import Claim, Item, Message, Notification, User
 
 messages_bp = Blueprint("messages", __name__, url_prefix="/messages")
@@ -24,8 +26,14 @@ class MessageForm(FlaskForm):
                          validators=[DataRequired(), Length(max=2000)])
 
 
-def _save_message(recipient_id, item_id, text):
+def _save_message(recipient_id, item_id, text, item=None, prompt=None):
+    if prompt:
+        # Req 48: the opening prompt is saved first, from the poster's side, so the thread
+        # reads prompt then answer. The sender just read it, so it raises no notification.
+        add_message(item.user_id, current_user.id, item.id, prompt, automated=True, notify=False)
     message = add_message(current_user.id, recipient_id, item_id, text)
+    if prompt:
+        start_claim_from_message(item, current_user.id)
     db.session.commit()
     claim = _latest_claim_between(current_user.id, recipient_id, item_id)
     if claim:
@@ -55,10 +63,13 @@ def compose():
         claim = _latest_claim_between(current_user.id, recipient.id, item.id)
         if claim:
             return redirect(url_for("claims.detail", claim_id=claim.id))
+    prompt = first_contact_prompt(item, current_user.id)
     form = MessageForm()
     if form.validate_on_submit():
-        return _save_message(recipient.id, item.id if item else None, form.text.data)
-    return render_template("messages/compose.html", recipient=recipient, item=item, form=form)
+        return _save_message(recipient.id, item.id if item else None, form.text.data,
+                             item=item, prompt=prompt)
+    return render_template("messages/compose.html", recipient=recipient, item=item, form=form,
+                           prompt=prompt)
 
 
 def _other_user(message, user_id):
@@ -181,6 +192,10 @@ def render_conversation(other, item, updates_url, claim=None, review_form=None, 
                            can_approve=can_approve)
 
 
+def _claim_status_label(claim):
+    return "Not a match" if claim.status == "denied" else claim.status.capitalize()
+
+
 def conversation_updates(other_id, item_id, claim=None):
     after_id = request.args.get("after", type=int)
     if after_id is None or not 0 <= after_id <= 2**63 - 1:
@@ -190,7 +205,7 @@ def conversation_updates(other_id, item_id, claim=None):
     response = jsonify(
         html=render_template("messages/_bubbles.html", thread=thread) if thread else "",
         cursor=cursor, unread=unread_message_count(current_user.id),
-        claim_status=claim.status.capitalize() if claim else None,
+        claim_status=_claim_status_label(claim) if claim else None,
     )
     response.cache_control.no_store = True
     return response

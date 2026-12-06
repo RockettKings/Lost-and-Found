@@ -4,6 +4,15 @@
   <div class="card narrow">
     <h1>Message {{ recipient.public_name }}</h1>
     {% if item %}<p class="meta">About {{ item.title }}</p>{% endif %}
+    {% if prompt %}
+      {# Req 48: shown before the first message so it can be answered right away. #}
+      <ol class="bubbles composer-prompt">
+        <li class="bubble automated">
+          <span class="bubble-label">Automated message</span>
+          <p>{{ prompt }}</p>
+        </li>
+      </ol>
+    {% endif %}
     {% include "messages/_form.html" %}
   </div>
 {% endblock %}

@@ -1,6 +1,14 @@
 {% for entry in thread %}
-  <li class="bubble {{ 'mine' if entry.sender_id == current_user.id else 'theirs' }}">
-    <p>{{ entry.text }}</p>
-    <time datetime="{{ entry.sent_at.strftime('%Y-%m-%dT%H:%M:%S') }}">{{ entry.sent_at.strftime('%b %d, %H:%M UTC') }}</time>
-  </li>
+  {% if entry.is_automated %}
+    <li class="bubble automated">
+      <span class="bubble-label">Automated message</span>
+      <p>{{ entry.text }}</p>
+      <time datetime="{{ entry.sent_at.strftime('%Y-%m-%dT%H:%M:%S') }}">{{ entry.sent_at.strftime('%b %d, %H:%M UTC') }}</time>
+    </li>
+  {% else %}
+    <li class="bubble {{ 'mine' if entry.sender_id == current_user.id else 'theirs' }}">
+      <p>{{ entry.text }}</p>
+      <time datetime="{{ entry.sent_at.strftime('%Y-%m-%dT%H:%M:%S') }}">{{ entry.sent_at.strftime('%b %d, %H:%M UTC') }}</time>
+    </li>
+  {% endif %}
 {% endfor %}

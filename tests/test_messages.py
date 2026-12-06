@@ -12,8 +12,10 @@ def participants(app):
     password_hash = generate_password_hash(PASSWORD)
     users = [User(email=f"{name}@example.edu", password_hash=password_hash)
              for name in ("sender", "recipient", "outsider")]
+    # A lost post, so the first message is plain messaging; found-post claims are in
+    # test_claim_flow.py and test_message_claim_flow.py.
     post = Item(user=users[1], title="Backpack", description="Blue backpack",
-                category="bags", listing_type="found", general_location="Library")
+                category="bags", listing_type="lost", general_location="Library")
     with app.app_context():
         db.session.add_all([*users, post])
         db.session.commit()
@@ -72,10 +74,16 @@ def test_message_from_entry_point_and_immediate_reply(app, participants, entry_p
     assert sender.get(f"{sent.location}/updates?after={cursor}").json["html"] == ""
     with app.app_context():
         messages = db.session.scalars(db.select(Message).order_by(Message.id)).all()
-        assert [(m.sender_id, m.recipient_id, m.item_id, m.text) for m in messages] == [
+        people = [(m.sender_id, m.recipient_id, m.item_id, m.text) for m in messages
+                  if not m.is_automated]
+        assert people == [
             (sender_id, recipient_id, item_id, "Is this yours?"),
             (recipient_id, sender_id, item_id, "Yes, thank you!"),
         ]
+        # Req 48: only a conversation about a post opens with an automated prompt.
+        automated = [(m.sender_id, m.recipient_id, m.id < messages[-2].id)
+                     for m in messages if m.is_automated]
+        assert automated == ([(recipient_id, sender_id, True)] if entry_point == "post" else [])
         assert all(message.sent_at is not None for message in messages)
 
 
