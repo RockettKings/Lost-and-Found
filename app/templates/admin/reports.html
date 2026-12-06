@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Review reports · Lost and Found{% endblock %}
+{% block content %}
+  <h1>Open reports</h1>
+  <p class="status-message">Newest first. Dismiss closes a report with no other action. Deleting a post or banning a user closes it too.</p>
+
+  <div class="posts">
+    {% for report in reports %}
+      <article class="card">
+        <h2>
+          {% if report.target_item_id %}Post report{% elif report.target_user_id %}User report{% else %}Report{% endif %}
+          #{{ report.id }}
+        </h2>
+        <p class="meta">{{ report.created_at.strftime("%Y-%m-%d %H:%M") }} UTC</p>
+        <dl class="details">
+          <dt>Reporter</dt>
+          <dd><a href="{{ url_for('profile_pages.view', user_id=report.reporter_id) }}">@{{ report.reporter.display_name }}</a></dd>
+          <dt>Target</dt>
+          <dd>
+            {% if report.target_item %}
+              <a href="{{ url_for('post_pages.detail', post_id=report.target_item.id) }}">{{ report.target_item.title }}</a>
+            {% elif report.target_user %}
+              <a href="{{ url_for('profile_pages.view', user_id=report.target_user.id) }}">@{{ report.target_user.display_name }}</a>
+            {% else %}
+              No longer available
+            {% endif %}
+          </dd>
+          <dt>Reason</dt>
+          <dd>{{ reason_labels.get(report.reason, report.reason) }}</dd>
+        </dl>
+        {% if report.details %}<p>{{ report.details }}</p>{% endif %}
+        <div class="actions">
+          <form method="post" action="{{ url_for('admin_reports.dismiss', report_id=report.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button secondary" type="submit">Dismiss</button>
+          </form>
+          {% if report.target_item %}
+            <form method="post" action="{{ url_for('admin_reports.delete_post', report_id=report.id) }}" onsubmit="return confirm('Delete this post? This cannot be undone.')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button danger" type="submit">Delete post</button>
+            </form>
+          {% elif report.target_user %}
+            <form method="post" action="{{ url_for('admin_reports.ban_reported_user', report_id=report.id) }}" onsubmit="return confirm('Ban this user?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button danger" type="submit">Ban user</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% else %}
+      <p class="empty">No open reports.</p>
+    {% endfor %}
+  </div>
+
+  {% if banned_users %}
+    <h2 class="section-title">Banned users</h2>
+    <div class="posts">
+      {% for user in banned_users %}
+        <article class="card">
+          <h2><a href="{{ url_for('profile_pages.view', user_id=user.id) }}">@{{ user.display_name }}</a></h2>
+          <form method="post" action="{{ url_for('moderation.unban_user', user_id=user.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button secondary" type="submit">Unban</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
