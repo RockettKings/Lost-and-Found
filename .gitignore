@@ -40,3 +40,7 @@ documents/misclassified/
 overnight_checkpoints/
 overnight_results/
 .idea/
+
+# Req 5g: test photos deploy/check_photo_path.py makes for the hosted-site check
+5g-test/
+5g-item/
