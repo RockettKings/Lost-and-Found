@@ -37,4 +37,6 @@
 | Khang Phan    | Reports Dev | 26, 27, 30, 35 | 3.0 |
 | Khang Phan    | Reports Dev | Report and moderation tests | 1.0
 | Khang Phan    | Backend Lead | Reports frontend, various frontend improvements | 2.0 |
-| **Total** | | | **6.0** |
+| Andrew Kruckemyer    | DevOps | End to end testing for claim flow | 1.0 |
+| Andrew Kruckemyer    | DevOps | Setup S3 bucket and publicly host website | 5.0 |
+| **Total** | | | **12.0** |
