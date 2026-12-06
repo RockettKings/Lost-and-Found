@@ -86,7 +86,7 @@ The app has three main flows. Only posting with a photo and photo search touch t
 ### Flow 3: Search
 
 - **Keywords, filters, and sorting:** the Web App builds one database query from the criteria and shows the results. Each result opens its detail page.
-- **Photo search:** the user uploads a photo, it goes through Image Handling, and `predict()` returns a category. The Web App shows posted items in that category.
+- **Photo search:** the user uploads a photo, it goes through Image Handling, and `predict()` returns a category. The Web App shows the open found posts in that category, newest first. The search photo is never stored. A low-confidence guess or a model failure shows a link to keyword search instead.
 
 ## Data model
 

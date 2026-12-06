@@ -421,3 +421,129 @@ async function setupCategoryGuess() {
 document.addEventListener("DOMContentLoaded", () => {
   setupCategoryGuess();
 });
+
+// Req 12 (Jaycob): search by photo. The model guesses a category from the
+// uploaded photo and the server returns open FOUND posts in that category.
+// Appended below setupCategoryGuess; nothing above this line is changed.
+//
+// Results go into the same #post-list as the keyword search, but this form is
+// deliberately separate from #post-search-form and never pushes history state:
+// the photo cannot live in a URL, so Back/Forward keep meaning keyword searches.
+const PHOTO_SEARCH_MAX_BYTES = 10 * 1024 * 1024;
+const PHOTO_TOO_BIG = "That photo is larger than 10 MB. Choose a smaller photo.";
+
+function photoSearchSummary(data) {
+  // "water_bottle" reads better as "water bottle" in a sentence.
+  const category = String(data.category).replace(/_/g, " ");
+  const percent = Math.round((data.confidence || 0) * 100);
+  // "Looks like:" instead of "Looks like a", since categories like earbuds,
+  // keys and umbrella don't all take "a".
+  const guess = `Looks like: ${category} (${percent}% sure).`;
+
+  if (!data.total) {
+    return `${guess} No open found posts in that category yet.`;
+  }
+  return `${guess} ${data.total} open found post(s).`;
+}
+
+function showPhotoSearchFallback(status, data) {
+  setStatus(status, data.message || "We couldn't tell what this item is from the photo.");
+
+  const link = document.createElement("a");
+  link.href = data.keyword_search_url || "/";
+  link.textContent = "Search by keyword instead";
+
+  // Requirement 12: a low-confidence guess falls back to keyword search. When the
+  // keyword form is already on this page, focus it instead of reloading.
+  link.addEventListener("click", (event) => {
+    const keywordInput = document.querySelector("#q");
+    if (!keywordInput) return;
+    event.preventDefault();
+    keywordInput.focus();
+  });
+
+  status.append(" ", link);
+}
+
+function setupPhotoSearch() {
+  const form = document.querySelector("#photo-search-form");
+  const photoInput = form?.querySelector("#search-photo");
+  if (!form || !photoInput) return;
+
+  const list = document.querySelector("#post-list");
+  const status = document.querySelector("#post-list-status");
+  const pager = document.querySelector("#post-list-pagination");
+  const button = form.querySelector('button[type="submit"]');
+  const keywordForm = document.querySelector("#post-search-form");
+
+  // Both searches write into #post-list, and the model can take a few seconds.
+  // Every search bumps this number, so a photo result that comes back after a
+  // newer keyword search is dropped instead of covering it.
+  let searchNumber = 0;
+  keywordForm?.addEventListener("submit", () => { searchNumber += 1; });
+  keywordForm?.addEventListener("reset", () => {
+    searchNumber += 1;
+    // Clear should clear the photo too.
+    photoInput.value = "";
+  });
+  window.addEventListener("popstate", () => { searchNumber += 1; });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const file = photoInput.files?.[0];
+    if (!file) {
+      setStatus(status, "Choose a photo to search with.", true);
+      return;
+    }
+
+    // Same 10 MB limit as a post photo (photo_settings.MAX_SIZE). Checking here
+    // saves uploading a big file just to be told no.
+    if (file.size > PHOTO_SEARCH_MAX_BYTES) {
+      setStatus(status, PHOTO_TOO_BIG, true);
+      return;
+    }
+
+    searchNumber += 1;
+    const thisSearch = searchNumber;
+
+    const body = new FormData();
+    body.append("photo", file);
+
+    // The model is slow on CPU, so stop double submits while it works.
+    if (button) button.disabled = true;
+    setStatus(status, "Looking at the photo…");
+    if (list) list.replaceChildren();
+    // Photo results are one capped page, so the keyword pagination does not apply.
+    if (pager) pager.replaceChildren();
+
+    try {
+      const { data } = await apiRequest("/api/posts/photo-search", { method: "POST", body });
+      if (thisSearch !== searchNumber) return;  // a newer search owns the list now
+      if (data.fallback) {
+        showPhotoSearchFallback(status, data);
+        return;
+      }
+      const posts = data.posts || [];
+      if (list) list.innerHTML = posts.map(postCard).join("");
+      setStatus(status, photoSearchSummary(data));
+    } catch (error) {
+      if (thisSearch !== searchNumber) return;
+      // apiRequest only reads data.error into the message; a rejected photo
+      // comes back as {"errors": {"photo": "..."}}, so read that first.
+      let message = error.data?.errors?.photo || error.message;
+      // Flask answers 413 (over MAX_CONTENT_LENGTH) with an HTML page, not JSON,
+      // so the raw message would be markup.
+      if (error.status === 413) {
+        message = PHOTO_TOO_BIG;
+      }
+      setStatus(status, message, true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  setupPhotoSearch();
+});

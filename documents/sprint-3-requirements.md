@@ -51,7 +51,7 @@ Spillover from Sprint 2 is decided at the Sprint 2 review. Only Reqs 21, 44, and
 - `predict()` guesses the category, and the page shows the guess with the open posts in that category, newest first.
 - Resolved and closed posts are not shown.
 - A low-confidence guess or a model failure shows a message and a link to keyword search instead of an error.
-- We propose the results show found posts only, since the searcher lost the item. Jaycob confirms this before building it.
+- The results show found posts only. Jaycob decided this on Dec 5: the searcher lost the item, and showing lost posts would let anyone upload a photo of something and browse other people's belongings.
 
 **How tested:** Req 14, owned by Lydia, tests photo search. Jaycob also tries it by hand on the hosted site with a photo of a real item.
 
@@ -228,7 +228,7 @@ Sprint 3 has 7 days and a holiday in the middle, so the order matters.
 | Decision | Owner | Decide by |
 | --- | --- | --- |
 | Points for 5g | Jaycob | Sun Nov 22 |
-| Whether photo search shows found posts only | Jaycob | Before Req 12 |
+| Whether photo search shows found posts only | Jaycob | Decided Dec 5: found posts only |
 | What a banned user can still read | Khang | Before Req 30 |
 | Which pages are main pages, and the phone width we check | Jonathan | Before Req 28d |
-| Where the sample photos for Req 13 come from | Jaycob, Lydia | Before Req 13 |
+| Where the sample photos for Req 13 come from | Jaycob, Lydia | Decided: the 93 held-out test-split photos in `tests/sample_photos/` |

@@ -33,6 +33,22 @@
     </div>
   </form>
 
+  {# Req 12 (Jaycob): photo search. Deliberately a separate form, not a field
+     inside #post-search-form, because that form's paramsFromForm() turns every
+     field into a query string. posts.js (setupPhotoSearch) posts this one to
+     /api/posts/photo-search and shows the results in #post-list below. #}
+  <form class="card search" id="photo-search-form" enctype="multipart/form-data">
+    <div class="field wide">
+      <label for="search-photo">Search by photo</label>
+      <input type="file" id="search-photo" name="photo" accept="image/*">
+      <p class="muted hint">Shows open found items only. Your photo is not saved.</p>
+    </div>
+    <div class="actions">
+      <button class="button" type="submit">Search by photo</button>
+    </div>
+  </form>
+  {# End Req 12 photo search. #}
+
   <p id="post-list-status" class="status-message" role="status" aria-live="polite"></p>
   <ul class="posts" id="post-list"></ul>
   <nav id="post-list-pagination" class="actions" aria-label="Post pagination"></nav>
