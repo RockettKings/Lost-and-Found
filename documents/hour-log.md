@@ -35,4 +35,6 @@
 |---|---|---|---|
 | Jaycob Campos | Project Manager | Sprint 3 board update and assigned owners | 1.0 |
 | Khang Phan    | Reports Dev | 26, 27, 30, 35 | 3.0 |
-| **Total** | | | **4.0** |
+| Khang Phan    | Reports Dev | Report and moderation tests | 1.0
+| Khang Phan    | Backend Lead | Reports frontend, various frontend improvements | 2.0 |
+| **Total** | | | **6.0** |
