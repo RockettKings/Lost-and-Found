@@ -196,6 +196,8 @@ The team, schedule, and load per person are in [Sprint Plan](sprint-plan.md).
 
 **How tested:** pytest sets questions as the poster, submits a claim as a second user, and checks the Claim row. It checks the poster is refused on their own post and a second pending claim is refused.
 
+**Dec 6 update:** during testing, the team found one message-based flow clearer for users. A claim now also starts from the first message on an open found post, with the same rules. Each category has automatic ownership questions, so the poster's own are optional extras. The claim form still works but isn't linked. See Reqs 48 and 51 in [Claims Through Messages](messages-claim-flow-requirements.md).
+
 ### Req 33: Review, approve, or deny claims
 
 **Owner:** Andrew Kruckemyer · **Points:** 5 · **Description:** Posters can review, approve, or deny claims, and claimants can view their claim status.
@@ -207,6 +209,8 @@ The team, schedule, and load per person are in [Sprint Plan](sprint-plan.md).
 - The claimant sees the current status of each of their claims.
 
 **How tested:** pytest approves one claim and denies another as the poster and checks both statuses and the claimant's view. It checks a third user is refused.
+
+**Dec 6 update:** the poster reviews claims inside the conversation. "Deny" is shown as "Not a match," and the claimant gets the decision as an automated message. See Req 49 in [Claims Through Messages](messages-claim-flow-requirements.md).
 
 ### Req 43: Private messages
 
@@ -245,6 +249,8 @@ The team, schedule, and load per person are in [Sprint Plan](sprint-plan.md).
 
 **How tested:** pytest runs each of the three events and checks one unread Notification row for the right user. It checks another user's inbox is empty.
 
+**Dec 6 update:** notifications are still stored for every event above, but the inbox page and bell are removed. The Messages badge counts unread messages instead, and opening a conversation marks them read. See Req 50 in [Claims Through Messages](messages-claim-flow-requirements.md).
+
 ### Req 44: View notifications
 
 **Owner:** Lydia Peng · **Points:** 3 · **Description:** Users can open a notification and go straight to the page it is about. This is a spillover candidate.
@@ -255,6 +261,8 @@ The team, schedule, and load per person are in [Sprint Plan](sprint-plan.md).
 - Opening a notification marks it read.
 
 **How tested:** pytest opens each kind of notification, checks the redirect target, and checks `read` is now true.
+
+**Dec 6 update:** with the inbox page gone (Req 50), there is no notification to open. The Messages badge leads to the conversation, and opening it marks its notifications read. See [Claims Through Messages](messages-claim-flow-requirements.md).
 
 ## Moderation and security
 

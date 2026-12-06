@@ -183,6 +183,8 @@ Spillover from Sprint 2 is decided at the Sprint 2 review. Only Reqs 21, 44, and
 
 **How tested:** this requirement is the tests. It is done when `pytest` passes in a clean checkout.
 
+**Dec 6 update:** 45b now starts the claim from the post's contact button and the first message, and checks the automated messages and the decision message. See [Claims Through Messages](messages-claim-flow-requirements.md).
+
 ## Docs
 
 ### Req 37: README

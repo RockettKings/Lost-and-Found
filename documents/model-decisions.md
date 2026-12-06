@@ -117,6 +117,24 @@ above on `tests/sample_photos/`, then update this file, `app/model.py`'s
 `DEFAULT_WEIGHTS`, and the `.gitignore` un-ignore line. `app/model.py` already
 loads either architecture, so no code change is needed to switch.
 
+## Dec 6 check on the held-out sample photos
+
+We scored the served checkpoint and two from the overnight sweep on the 93
+held-out photos in `tests/sample_photos/`, through `predict()` and the 0.60
+threshold:
+
+| Checkpoint | Top-1 | Category filled in | Right when filled |
+| --- | --- | --- | --- |
+| `best_weights_resnet18_base.pt` (served) | 74/93 (79.6%) | 51/93 (55%) | 50/51 (98.0%) |
+| ResNet18 with mixup | 74/93 (79.6%) | 61/93 (66%) | 58/61 (95.1%) |
+| EfficientNet-B0 (84.5% validation) | 75/93 (80.6%) | 69/93 (74%) | 64/69 (92.8%) |
+
+All three pass the Req 13 gates. EfficientNet-B0 is one photo ahead, which is
+within noise on 93 photos, so its validation lead doesn't carry over here. It
+fills in the category more often but is wrong more often when it does. We kept
+the ResNet18 checkpoint for the final release. A real comparison still needs one
+test-split score per candidate, as described above.
+
 ## How to re-measure
 
 ```sh

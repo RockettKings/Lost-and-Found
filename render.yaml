@@ -4,7 +4,9 @@ services:
   - type: web
     name: lost-and-found
     runtime: python
-    plan: starter
+    # Standard (2 GB): the image model on CPU PyTorch peaks at about 575 MB, over
+    # Starter's 512 MB. Billed by the second; return to starter after the final demo.
+    plan: standard
     # The hosted model runs on the CPU. Install CPU wheels before the other dependencies.
     buildCommand: >-
       pip install --index-url https://download.pytorch.org/whl/cpu torch==2.12.0+cpu torchvision==0.27.0+cpu

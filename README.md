@@ -4,6 +4,9 @@ A lost-and-found web app for a campus. People post an item they lost or found,
 browse and search what others posted, and mark a post resolved once the item is
 back with its owner. When a poster attaches a photo, an image model trained on
 our own labeled dataset guesses the item's category and prefills the field.
+Anyone who thinks a found item is theirs taps one button to message the finder;
+an automated message asks ownership questions for that category, and the finder
+approves or declines the claim right in the conversation.
 
 EECS 581 Group 14. Flask with SQLAlchemy and SQLite, server-rendered Jinja pages
 that fetch their data from a JSON API, and a fine-tuned ResNet18 for the category
@@ -12,7 +15,11 @@ guess. Python 3.12.
 The design is in [documents/architecture.md](documents/architecture.md), the
 schedule in [documents/sprint-plan.md](documents/sprint-plan.md), and what counts
 as done for each Sprint 2 requirement in
-[documents/sprint-2-requirements.md](documents/sprint-2-requirements.md).
+[documents/sprint-2-requirements.md](documents/sprint-2-requirements.md). The
+Dec 6 change that runs claims through Messages is in
+[documents/messages-claim-flow-requirements.md](documents/messages-claim-flow-requirements.md),
+and how the automatic ownership questions were chosen is in
+[documents/ownership-questions.md](documents/ownership-questions.md).
 
 ## Team
 
@@ -145,11 +152,12 @@ that is deliberately not in the repository.
 | Path | What is there |
 | --- | --- |
 | `app/__init__.py` | App factory, configuration, error handlers, `/` and `/healthz` |
-| `app/models.py` | Users, items, claims, messages, and notifications |
+| `app/models.py` | Users, items, claims, messages (including automated ones), and notifications |
 | `app/auth/` | Register, log in, log out |
 | `app/posts/` | Posts JSON API under `/api/posts`, photo handling, category guess, photo search |
 | `app/posts/pages.py`, `app/profiles/pages.py` | Post and profile HTML pages |
-| `app/claims/`, `app/messages/`, `app/notifications/` | Private claims, messages, and notifications |
+| `app/messages/` | Conversations, the automated first message, the unread badge, and live updates |
+| `app/claims/` | Claims started from a first message, approve or not a match, and the automatic ownership questions by category (`default_questions.py`) |
 | `app/photo_pipeline/` | Validate an upload, strip EXIF and GPS, re-encode as JPEG |
 | `app/storage.py` | S3 upload, presigned viewing URLs, delete |
 | `app/model.py` | Category guess from a photo |
@@ -172,11 +180,16 @@ python -m flask --app run close-old-posts
 
 ## Hosting
 
-The hosted site URL is TBD. `render.yaml` contains the deployment settings.
+The hosted site URL is TBD. `render.yaml` contains the deployment settings. The web
+service runs on Render's Standard plan (2 GB): with the image model loaded on
+CPU PyTorch the app peaks at about 575 MB, over the Starter plan's 512 MB.
+Render bills by the second, so the plan can go back to Starter after the final
+presentation, but the app would then crash again when the model loads.
+Migrations run on every deploy, so `0011` (automated messages) applies itself.
 
 ## Sprint checkpoint
 
-The Sprint 2 checkpoint passes 264 automated tests. Some acceptance criteria
+The suite has 419 automated tests as of Dec 6, 2026. The Sprint 2 checkpoint passed 264. Some acceptance criteria
 remain unfinished; see the checkpoint status in
 [the Sprint 2 requirements](documents/sprint-2-requirements.md).
 [Sprint 3 requirements](documents/sprint-3-requirements.md) and the latest
