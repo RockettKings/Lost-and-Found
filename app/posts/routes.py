@@ -9,7 +9,7 @@ from app.extensions import db, limiter
 from app.posts.photos import remove_stored_photo, store_uploaded_photo
 from app.models import Claim, Item
 from app.serializers import serialize_item
-from app.categories import CATEGORIES
+from app.categories import POST_CATEGORIES
 from app.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, positive_int
 
 posts_bp = Blueprint("posts", __name__, url_prefix="/api/posts")
@@ -105,7 +105,7 @@ def _validate_item_data(data, partial=False, allow_empty=False):
 
     if "category" in cleaned:
         cleaned["category"] = cleaned["category"].lower()
-        if cleaned["category"] not in CATEGORIES:
+        if cleaned["category"] not in POST_CATEGORIES:
             errors["category"] = "Choose a category from the list."
             cleaned.pop("category", None)
 
