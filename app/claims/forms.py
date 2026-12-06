@@ -39,3 +39,4 @@ class ClaimForm(FlaskForm):
 class ReviewForm(FlaskForm):
     # The two buttons submit this field; accept only the supported final decisions.
     decision = StringField("Decision", validators=[DataRequired(), AnyOf(["approved", "denied"])])
+    note = TextAreaField("Pickup note (optional)", filters=[strip_text], validators=[Optional(), Length(max=2000)])

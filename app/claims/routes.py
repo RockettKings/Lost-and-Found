@@ -1,4 +1,4 @@
-"""Private claim forms, submission, and poster-only review. No messaging here."""
+"""Private claim forms, submission, and poster-only review."""
 
 import hashlib
 import json
@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.claims.forms import ClaimForm, QuestionsForm, ReviewForm
 from app.extensions import db
+from app.messages.routes import conversation_updates, render_conversation
+from app.messages.service import add_message
 from app.models import Claim, Item, Notification
 
 claims_bp = Blueprint("claims", __name__)
@@ -87,7 +89,7 @@ def submit(item_id):
         Claim.item_id == item.id, Claim.claimant_id == current_user.id, Claim.status == "pending",
     ).limit(1))
     if pending is not None:
-        abort(409, description="You already have a pending claim. Check My claims for its status.")
+        abort(409, description="You already have a pending claim. Check Messages for its status.")
 
     # Detect a form opened before the poster edited their questions. This is a
     # change fingerprint, not authentication; CSRF protection is supplied by Flask-WTF.
@@ -118,7 +120,7 @@ def submit(item_id):
         db.session.add(Notification(user_id=item.user_id, type="claim_submitted", claim=claim))
         db.session.commit()
         flash("Your claim has been submitted for review.", "success")
-        return redirect(url_for("claims.mine"), code=303)
+        return redirect(url_for("claims.detail", claim_id=claim.id), code=303)
     while len(form.answers) < len(questions):
         form.answers.append_entry()
     return render_template("claims/submit.html", item=item, form=form,
@@ -181,19 +183,33 @@ def review(claim_id):
         abort(409, description="This claim has already been reviewed.")
     db.session.add(Notification(user_id=claim.claimant_id,
                                 type=f"claim_{form.decision.data}", claim=claim))
+    if form.decision.data == "approved" and form.note.data:
+        add_message(current_user.id, claim.claimant_id, item.id, form.note.data)
     db.session.commit()
     flash("Claim approved." if form.decision.data == "approved" else "Claim denied.", "success")
-    return redirect(url_for("claims.received", item_id=item.id), code=303)
+    return redirect(url_for("claims.detail", claim_id=claim.id), code=303)
 
 
-@claims_bp.get("/claims/<int:claim_id>")
-@login_required
-def detail(claim_id):
+def _claim_conversation(claim_id):
     claim = db.get_or_404(Claim, claim_id)
     if current_user.id not in (claim.claimant_id, claim.item.user_id):
         abort(404)
-    is_poster = current_user.id == claim.item.user_id
+    other = claim.item.user if current_user.id == claim.claimant_id else claim.claimant
+    return claim, other
+
+
+@claims_bp.route("/claims/<int:claim_id>", methods=["GET", "POST"])
+@login_required
+def detail(claim_id):
+    claim, other = _claim_conversation(claim_id)
     can_approve = (claim.item.listing_type == "found" and not claim.item.resolved
                    and not claim_exists(claim.item_id, "approved"))
-    return render_template("claims/detail.html", claim=claim, is_poster=is_poster,
-                           can_approve=can_approve, form=ReviewForm())
+    return render_conversation(other, claim.item, url_for("claims.updates", claim_id=claim.id),
+                               claim=claim, review_form=ReviewForm(), can_approve=can_approve)
+
+
+@claims_bp.get("/claims/<int:claim_id>/updates")
+@login_required
+def updates(claim_id):
+    claim, other = _claim_conversation(claim_id)
+    return conversation_updates(other.id, claim.item_id, claim)

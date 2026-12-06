@@ -1,0 +1,26 @@
+<article class="card thread-claim">
+  <h2>Ownership claim</h2>
+  <p class="meta">Status: <strong data-claim-status>{{ claim.status|capitalize }}</strong></p>
+  <details {% if current_user.id == item.user_id and claim.status == 'pending' %}open{% endif %}>
+    <summary>Ownership answers</summary>
+    <dl class="details">
+      {% for entry in claim.ownership_answers %}<dt>{{ entry.question }}</dt><dd>{{ entry.answer }}</dd>{% endfor %}
+    </dl>
+    {% if claim.supporting_details %}<p class="description">{{ claim.supporting_details }}</p>{% endif %}
+  </details>
+  {% if current_user.id == item.user_id and claim.status == 'pending' %}
+    <form class="stack" data-claim-review method="post" action="{{ url_for('claims.review', claim_id=claim.id) }}">
+      {{ review_form.hidden_tag() }}
+      {% if can_approve %}
+        <div class="field">
+          {{ review_form.note.label }}
+          {{ review_form.note(rows=2, maxlength=2000) }}
+        </div>
+      {% endif %}
+      <div class="actions">
+        {% if can_approve %}<button class="button" type="submit" name="decision" value="approved">Approve</button>{% endif %}
+        <button class="button secondary" type="submit" name="decision" value="denied">Deny</button>
+      </div>
+    </form>
+  {% endif %}
+</article>

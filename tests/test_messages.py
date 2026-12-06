@@ -44,13 +44,32 @@ def test_message_from_entry_point_and_immediate_reply(app, participants, entry_p
     assert sender.get(compose).status_code == 200
     sent = sender.post(compose, data={"text": "Is this yours?", "sender_id": recipient_id})
     assert sent.status_code == 302
-    assert sent.location.encode() in recipient.get("/messages/").data
-    assert b"Is this yours?" in recipient.get(sent.location).data
-    assert b"Reply" in recipient.get(sent.location).data
+    inbox = recipient.get("/messages/")
+    assert sent.location.encode() in inbox.data
+    assert b'aria-label="Messages, 1 unread message"' in inbox.data
+    assert recipient.get("/messages/unread-count").json == {"unread": 1}
+    opened = recipient.get(sent.location)
+    assert b"Is this yours?" in opened.data
+    assert b"Reply" in opened.data
+    assert recipient.get("/messages/unread-count").json == {"unread": 0}
+    first_message_id = sent.location.rsplit("/", 1)[-1]
+    thread_page = sender.get(sent.location)
+    assert f'data-updates-url="{sent.location}/updates"'.encode() in thread_page.data
+    assert f'data-cursor="{first_message_id}"'.encode() in thread_page.data
+    updates_url = f"{sent.location}/updates?after={first_message_id}"
+    assert sender.get(updates_url).json["html"] == ""
 
     reply = recipient.post(sent.location, data={"text": "Yes, thank you!"})
     assert reply.status_code == 302
-    assert b"Yes, thank you!" in sender.get(reply.location).data
+    assert sender.get("/messages/unread-count").json == {"unread": 1}
+    updates = sender.get(updates_url)
+    assert updates.cache_control.no_store
+    assert 'class="bubble theirs"' in updates.json["html"]
+    assert "Yes, thank you!" in updates.json["html"]
+    assert "Is this yours?" not in updates.json["html"]
+    assert updates.json["unread"] == 0
+    cursor = updates.json["cursor"]
+    assert sender.get(f"{sent.location}/updates?after={cursor}").json["html"] == ""
     with app.app_context():
         messages = db.session.scalars(db.select(Message).order_by(Message.id)).all()
         assert [(m.sender_id, m.recipient_id, m.item_id, m.text) for m in messages] == [
@@ -80,5 +99,7 @@ def test_message_rejects_outsiders_and_blank_body(app, participants):
     assert outsider.get(sent.location).status_code == 404
     assert outsider.post(sent.location, data={"text": "Unauthorized reply"}).status_code == 404
     assert anonymous.get(sent.location).status_code == 302
+    assert outsider.get(f"{sent.location}/updates?after=0").status_code == 404
+    assert anonymous.get(f"{sent.location}/updates?after=0").status_code == 302
     with app.app_context():
         assert len(db.session.scalars(db.select(Message)).all()) == 1

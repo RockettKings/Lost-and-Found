@@ -298,6 +298,26 @@ main.container {
   max-width: 100%;
 }
 
+.bottom-nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.inbox-badge {
+  position: absolute;
+  top: -0.35rem;
+  left: calc(100% - 0.4rem);
+  min-width: 0.95rem;
+  padding: 0.12rem 0.22rem;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.65rem;
+  line-height: 1;
+  text-align: center;
+}
+
 .bottom-nav-link.is-active {
   color: var(--text);
 }
@@ -897,6 +917,18 @@ article .actions {
 
 .composer h2 {
   font-size: 1rem;
+}
+
+.thread-claim {
+  margin-bottom: 1rem;
+}
+
+.thread-claim h2 {
+  font-size: 1rem;
+}
+
+.thread-claim form {
+  margin-top: 1rem;
 }
 
 .composer textarea {
