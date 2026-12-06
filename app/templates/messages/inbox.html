@@ -1,17 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Message inbox · Lost and Found{% endblock %}
+{% block title %}Messages · Lost and Found{% endblock %}
 {% block content %}
-  <h1>Message inbox</h1>
-  {% if messages %}
-    <ul>
-      {% for message in messages %}
-        <li><a href="{{ url_for('messages.detail', message_id=message.id) }}">
-          From {{ message.sender.public_name }}{% if message.item %} about {{ message.item.title }}{% endif %} ·
-          {{ message.sent_at.strftime('%Y-%m-%d %H:%M UTC') }}
-        </a></li>
+  <h1>Messages</h1>
+  {% if conversations %}
+    <ul class="posts">
+      {% for conversation in conversations %}
+        <li class="card post-card">
+          <a class="inbox-link" href="{{ url_for('messages.detail', message_id=conversation.latest.id) }}">
+            <span class="inbox-title">
+              {{ conversation.other.public_name }}{% if conversation.latest.item %} · {{ conversation.latest.item.title }}{% endif %}
+            </span>
+            <span class="inbox-preview">{% if conversation.latest.sender_id == current_user.id %}You: {% endif %}{{ conversation.latest.text }}</span>
+            <span class="meta">{{ conversation.latest.sent_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+          </a>
+        </li>
       {% endfor %}
     </ul>
   {% else %}
-    <p>No messages yet.</p>
+    <p class="empty">No messages yet.</p>
   {% endif %}
 {% endblock %}
