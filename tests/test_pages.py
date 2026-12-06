@@ -209,11 +209,12 @@ def test_owner_can_edit_and_delete_and_others_cannot(client, app, test_db):
 def test_owner_can_mark_a_post_resolved(client, app, test_db):
     owner_id = _account(client, app)
     item = _item(test_db, owner_id)
+    assert [post["id"] for post in client.get("/api/posts/").json["posts"]] == [item.id]
     resolved = client.patch(f"/api/posts/{item.id}", json={"resolved": True})
     assert resolved.status_code == 200
     assert resolved.json["post"]["resolved"] is True
     assert client.get(f"/api/posts/{item.id}").json["post"]["resolved"] is True
-    assert client.get("/api/posts/").json["posts"][0]["resolved"] is True
+    assert client.get("/api/posts/").json["posts"] == []
     test_db.session.expire_all()
     assert test_db.session.get(Item, item.id).resolved is True
 
