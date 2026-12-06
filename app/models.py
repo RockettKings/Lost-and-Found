@@ -88,6 +88,9 @@ class Item(db.Model):
     date_reported = db.Column(db.Date, default=lambda: utc_now().date(), nullable=False)
     created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
     resolved = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("0"))
+    # True when the post was closed for age (app/posts/expiry.py), not because the item
+    # was returned; resolved history and "resolved" stats leave these out.
+    auto_closed = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("0"))
     photo_key = db.Column(db.String(255))  # S3 object key, not the image or an expiring URL
     ownership_questions = db.Column(db.JSON(none_as_null=True), nullable=True)
     user = db.relationship("User", back_populates="items")

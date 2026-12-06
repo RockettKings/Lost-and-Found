@@ -307,6 +307,10 @@ def update_post(post_id):
     previous_photo_key = item.photo_key
     for field, value in cleaned.items():
         setattr(item, field, value)
+    if "resolved" in cleaned:
+        # The owner set the status themselves, so it's no longer an automatic close
+        # (e.g. marking an auto-closed post as returned moves it into resolved history).
+        item.auto_closed = False
 
     if new_photo_key:
         item.photo_key = new_photo_key

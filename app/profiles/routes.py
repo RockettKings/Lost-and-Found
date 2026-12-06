@@ -19,7 +19,9 @@ def _profile_stats(user_id):
         func.count(Item.id).label("total_posts"),
         func.count(case((Item.listing_type == "lost", 1))).label("total_lost"),
         func.count(case((Item.listing_type == "found", 1))).label("total_found"),
-        func.count(case((Item.resolved.is_(True), 1))).label("total_resolved")
+        # Auto-closed posts (60 days, Req 46) weren't returned, so they don't count.
+        func.count(case(((Item.resolved.is_(True)) & (Item.auto_closed.is_(False)), 1)))
+        .label("total_resolved")
     ).where(Item.user_id == user_id)
 
     return db.session.execute(stats_statement).mappings().one()
@@ -117,7 +119,8 @@ def get_profile(user_id):
         )
     )
     if resolved_only:
-        posts_statement = posts_statement.where(Item.resolved.is_(True))
+        posts_statement = posts_statement.where(Item.resolved.is_(True),
+                                                Item.auto_closed.is_(False))
 
     pagination = db.paginate(
         posts_statement,

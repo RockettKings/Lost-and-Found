@@ -1,4 +1,11 @@
-"""Automatically close (mark resolved) posts that have been open too long."""
+"""Automatically close posts that have been open too long (Req 46).
+
+An open post is closed POST_AUTO_CLOSE_DAYS (60) after it was created. Closing it:
+- marks it resolved and auto_closed, so it leaves the open listings but is not
+  counted as a returned item in resolved history or profile stats;
+- denies any pending claims on it, since a claim can only be approved while the
+  post is open, and notifies each claimant the same way a manual denial does.
+"""
 
 import time
 from datetime import timedelta
@@ -7,26 +14,40 @@ from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import Item, utc_now
+from app.models import Claim, Item, Notification, utc_now
 
 CHECK_INTERVAL_SECONDS = 60 * 60
 
 
 def close_expired_posts(days=None, now=None):
-    """Mark open posts created more than `days` ago as resolved; return how many.
+    """Close open posts created more than `days` ago; return how many were closed.
 
     Uses created_at (set by the server) rather than date_reported, which the poster
-    chooses and could backdate.
+    chooses and could backdate to close a post early.
     """
     days = current_app.config["POST_AUTO_CLOSE_DAYS"] if days is None else days
     cutoff = (now or utc_now()) - timedelta(days=days)
-    result = db.session.execute(
-        db.update(Item)
-        .where(Item.resolved.is_(False), Item.created_at < cutoff)
-        .values(resolved=True)
+
+    expired_ids = db.session.execute(
+        db.select(Item.id).where(Item.resolved.is_(False), Item.created_at < cutoff)
+    ).scalars().all()
+    if not expired_ids:
+        return 0
+
+    db.session.execute(
+        db.update(Item).where(Item.id.in_(expired_ids))
+        .values(resolved=True, auto_closed=True)
     )
+    pending_claims = db.session.execute(
+        db.select(Claim).where(Claim.item_id.in_(expired_ids), Claim.status == "pending")
+    ).scalars().all()
+    for claim in pending_claims:
+        claim.status = "denied"
+        db.session.add(Notification(user_id=claim.claimant_id, type="claim_denied", claim=claim))
+
+    # One transaction: posts, claims, and notifications change together or not at all.
     db.session.commit()
-    return result.rowcount
+    return len(expired_ids)
 
 
 def maybe_close_expired_posts(app):

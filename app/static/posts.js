@@ -34,6 +34,13 @@ async function apiRequest(url, options = {}) {
   return { response, data };
 }
 
+function statusTag(post) {
+  if (post.auto_closed) {
+    return '<span class="tag resolved" title="Closed automatically 60 days after it was posted">Closed (60+ days)</span>';
+  }
+  return `<span class="tag ${post.resolved ? "resolved" : "open"}">${post.resolved ? "Resolved" : "Open"}</span>`;
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -66,7 +73,7 @@ function postCard(post) {
         <a class="post-title" href="/posts/${post.id}">${escapeHtml(post.title)}</a>
         <div class="tags">
           <span class="tag ${post.listing_type}">${post.listing_type === "lost" ? "Lost" : "Found"}</span>
-          <span class="tag ${post.resolved ? "resolved" : "open"}">${post.resolved ? "Resolved" : "Open"}</span>
+          ${statusTag(post)}
         </div>
       </div>
       <div class="meta">${escapeHtml(post.category)} · ${escapeHtml(post.date_reported)}</div>
@@ -194,7 +201,23 @@ function populateForm(form, post) {
     const area = form.querySelector("#current-photo-area");
     area.innerHTML = `<img class="post-photo-thumb" src="${escapeHtml(post.photo_url)}" alt="Current post photo">`;
     form.querySelector("#remove-photo-label").hidden = false;
+    setupRemovePhoto(form);
   }
+}
+
+// The server refuses "remove" and "replace" together, so ticking "Remove current
+// photo" clears and disables the file picker, and fades the preview to show it.
+function setupRemovePhoto(form) {
+  const removeBox = form.querySelector("#remove_photo");
+  const photoInput = form.querySelector("#photo");
+  const preview = form.querySelector("#current-photo-area img");
+  if (!removeBox || !photoInput) return;
+
+  removeBox.addEventListener("change", () => {
+    if (removeBox.checked) photoInput.value = "";
+    photoInput.disabled = removeBox.checked;
+    if (preview) preview.style.opacity = removeBox.checked ? "0.35" : "";
+  });
 }
 
 async function resizePostPhoto(file) {
@@ -295,7 +318,7 @@ function detailMarkup(post) {
     : "";
   const ownerButtons = post.is_owner ? `
       <a class="button secondary" href="/posts/${post.id}/edit">Edit</a>
-      ${post.resolved ? "" : '<button class="button" type="button" id="resolve-post">Mark resolved</button>'}` : "";
+      ${post.resolved && !post.auto_closed ? "" : '<button class="button" type="button" id="resolve-post">Mark resolved</button>'}` : "";
   const deleteLabel = post.is_owner ? "Delete post" : "Delete post (admin)";
   const deleteButton = post.can_delete
     ? `<button class="button danger" type="button" id="delete-post">${deleteLabel}</button>`
@@ -310,7 +333,7 @@ function detailMarkup(post) {
       <h1>${escapeHtml(post.title)}</h1>
       <div class="tags">
         <span class="tag ${post.listing_type}">${post.listing_type === "lost" ? "Lost" : "Found"}</span>
-        <span class="tag ${post.resolved ? "resolved" : "open"}">${post.resolved ? "Resolved" : "Open"}</span>
+        ${statusTag(post)}
       </div>
       <dl class="details">
         <dt>Category</dt><dd>${escapeHtml(post.category)}</dd>
