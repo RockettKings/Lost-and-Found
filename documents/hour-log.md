@@ -26,7 +26,7 @@
 | Nick Heyer    | Security | Admin role, Usernames, Rate Limiting, Auto-close, and Login Wall | 5.0 |
 | Khang Phan    | Backend Lead / Profiles Dev | Profiles backend | 2.0 |
 | Khang Phan    | Backend Lead | Profile tests, project structure reorganization | 1.0 |
-| **Total** | | | **24.0** |
+| **Total** | | | **29.0** |
 
 
 ## Sprint 3
@@ -35,8 +35,8 @@
 |---|---|---|---|
 | Jaycob Campos | Project Manager | Sprint 3 board update and assigned owners | 1.0 |
 | Khang Phan    | Reports Dev | 26, 27, 30, 35 | 3.0 |
-| Khang Phan    | Reports Dev | Report and moderation tests | 1.0
+| Khang Phan    | Reports Dev | Report and moderation tests | 1.0 |
 | Khang Phan    | Backend Lead | Reports frontend, various frontend improvements | 2.0 |
 | Andrew Kruckemyer    | DevOps | End to end testing for claim flow | 1.0 |
 | Andrew Kruckemyer    | DevOps | Setup S3 bucket and publicly host website | 5.0 |
-| **Total** | | | **12.0** |
+| **Total** | | | **13.0** |
