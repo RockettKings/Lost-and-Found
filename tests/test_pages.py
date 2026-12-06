@@ -53,6 +53,9 @@ def test_home_loads_assets_and_listing_data(client, app, test_db):
     _view_as_another_user(client, app)
     page = client.get("/")
     assert page.status_code == 200
+    assert b"<title>foundit</title>" in page.data
+    assert b"<h1>foundit</h1>" in page.data
+    assert b'class="brand-name">foundit</span>' in page.data
     assert b'id="post-list"' in page.data
     assert b'id="post-search-form"' in page.data
     # Every asset referenced by the layout must exist, including its JS data loader.
@@ -137,7 +140,7 @@ def test_detail_page_and_api_keep_private_fields_hidden(client, app, test_db, mo
     missing = client.get("/posts/9999")
     assert missing.status_code == 404
     assert b"Page not found" in missing.data
-    assert b"Lost and Found" in missing.data
+    assert "<title>Page not found · foundit</title>" in missing.get_data(as_text=True)
     missing_api = client.get("/api/posts/9999")
     assert missing_api.status_code == 404 and missing_api.is_json
 
@@ -182,7 +185,7 @@ def test_owner_can_edit_and_delete_and_others_cannot(client, app, test_db):
     assert client.get(f"/api/posts/{item_id}").json["post"]["is_owner"] is False
     forbidden = client.get(f"/posts/{item_id}/edit")
     assert forbidden.status_code == 403
-    assert b"Lost and Found" in forbidden.data and not forbidden.is_json
+    assert b"foundit" in forbidden.data and not forbidden.is_json
     assert client.patch(f"/api/posts/{item_id}", json={"title": "Hijack"}).status_code == 403
     assert client.delete(f"/api/posts/{item_id}").status_code == 403
     assert client.patch(f"/api/posts/{item_id}", json={"resolved": True}).status_code == 403

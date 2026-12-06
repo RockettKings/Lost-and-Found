@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Review claims · Lost and Found{% endblock %}
+{% block title %}Review claims{% endblock %}
 {% block content %}
   <h1>Claims for {{ item.title }}</h1>
   <p><a class="button secondary" href="{{ url_for('post_pages.detail', post_id=item.id) }}">Back to item</a></p>

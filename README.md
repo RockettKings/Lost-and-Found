@@ -1,4 +1,4 @@
-# FoundIt
+# foundit
 
 A lost-and-found web app for a campus. People post an item they lost or found,
 browse and search what others posted, and mark a post resolved once the item is

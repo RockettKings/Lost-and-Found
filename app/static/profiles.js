@@ -38,7 +38,8 @@ async function setupProfile() {
     const joined = new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     const stats = profile.stats;
 
-    document.title = `${name} · Lost and Found`;
+    const appName = document.querySelector(".brand-name").textContent;
+    document.title = `${name} · ${appName}`;
     status.hidden = true;
     summary.innerHTML = `
       <h1>${escapeHtml(name)}</h1>
