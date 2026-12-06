@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Post · Lost and Found{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='reports.js') }}" defer></script>
+{% endblock %}
 {% block content %}
   <section id="post-detail" data-post-id="{{ post_id }}">
     <p class="status-message" role="status" aria-live="polite">Loading post…</p>
@@ -7,7 +10,8 @@
 
   {% set show_message = current_user.is_authenticated and current_user.id != item.user_id %}
   {% set show_claims = item.listing_type == "found" %}
-  {% if show_message or show_claims %}
+  {% set show_report = current_user.is_authenticated and current_user.id != item.user_id %}
+  {% if show_message or show_claims or show_report %}
     <div class="detail-followups">
       {% if show_message %}
         <div class="card actions">
@@ -25,6 +29,11 @@
             <p class="meta" style="margin: 0">The poster has not added ownership questions yet.</p>
           {% endif %}
         </div>
+      {% endif %}
+      {% if show_report %}
+        {% set report_target_type = "post" %}
+        {% set report_target_id = item.id %}
+        {% include "reports/_form.html" %}
       {% endif %}
     </div>
   {% endif %}

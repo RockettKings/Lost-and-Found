@@ -3,7 +3,7 @@
 from flask import Blueprint, abort, render_template
 from flask_login import current_user, login_required
 
-from app.categories import CATEGORIES
+from app.categories import POST_CATEGORIES
 from app.extensions import db
 from app.models import Item
 
@@ -14,7 +14,7 @@ post_pages_bp = Blueprint("post_pages", __name__, url_prefix="/posts")
 @login_required
 def create_post():
     return render_template("posts/form.html", mode="create", post_id=None,
-                           categories=sorted(CATEGORIES))
+                           categories=sorted(POST_CATEGORIES))
 
 
 @post_pages_bp.get("/<int:post_id>")
@@ -35,4 +35,4 @@ def edit_post(post_id):
     if item.user_id != current_user.id:
         abort(403)
     return render_template("posts/form.html", mode="edit", post_id=post_id,
-                           categories=sorted(CATEGORIES))
+                           categories=sorted(POST_CATEGORIES))

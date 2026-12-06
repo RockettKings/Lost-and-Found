@@ -1,12 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Profile · Lost and Found{% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='profiles.js') }}" defer></script>{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='profiles.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='reports.js') }}" defer></script>
+{% endblock %}
 {% block content %}
 <section id="profile" data-user-id="{{ user_id }}">
   <div class="card">
     <p id="profile-status" class="status-message" role="status" aria-live="polite">Loading profile…</p>
     <div id="profile-summary"></div>
-    {% if email %}<p class="meta">Email (only you can see this): {{ email }}</p>{% endif %}
+
+    {% if email %}
+      <p class="meta">Email (only you can see this): {{ email }}</p>
+    {% endif %}
+
     <div class="actions">
       {% if email %}
         <a class="button secondary" href="{{ url_for('profile_pages.edit') }}">Edit bio</a>
@@ -19,6 +26,12 @@
       {% endif %}
     </div>
   </div>
+
+  {% if current_user.is_authenticated and email is none %}
+    {% set report_target_type = "user" %}
+    {% set report_target_id = user_id %}
+    {% include "reports/_form.html" %}
+  {% endif %}
 
   <h2 class="section-title">Posts</h2>
   <ul id="profile-posts" class="posts"></ul>

@@ -1,0 +1,68 @@
+{% if report_target_type == "post" %}
+  {% set reason_options = [
+    ("inappropriate", "Inappropriate content"),
+    ("spam", "Spam"),
+    ("duplicate", "Duplicate listing"),
+    ("invalid", "Fake or invalid listing"),
+    ("other", "Other")
+  ] %}
+{% else %}
+  {% set reason_options = [
+    ("harassment", "Harassment or abusive behavior"),
+    ("inappropriate_messages", "Inappropriate messages"),
+    ("spam", "Spam"),
+    ("impersonation", "Impersonation"),
+    ("other", "Other")
+  ] %}
+{% endif %}
+
+<details class="card report-panel">
+  <summary>Report this {{ report_target_type }}</summary>
+
+  <form
+    class="report-form"
+    data-target-type="{{ report_target_type }}"
+    data-target-id="{{ report_target_id }}"
+  >
+    <div class="field">
+      <label for="report-reason-{{ report_target_type }}-{{ report_target_id }}">
+        Reason
+      </label>
+
+      <select
+        id="report-reason-{{ report_target_type }}-{{ report_target_id }}"
+        name="reason"
+        required
+      >
+        <option value="">Choose a reason</option>
+        {% for value, label in reason_options %}
+          <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <small class="field-error" data-error-for="reason"></small>
+    </div>
+
+    <div class="field">
+      <label for="report-details-{{ report_target_type }}-{{ report_target_id }}">
+        Additional details (optional)
+      </label>
+
+      <textarea
+        id="report-details-{{ report_target_type }}-{{ report_target_id }}"
+        name="details"
+        maxlength="500"
+        rows="4"
+        placeholder="Provide additional information..."
+      ></textarea>
+
+      <small class="field-error" data-error-for="details"></small>
+    </div>
+
+    <p class="status-message" data-report-status role="status" aria-live="polite"></p>
+
+    <div class="actions">
+      <button class="button danger" type="submit">Submit report</button>
+    </div>
+  </form>
+</details>

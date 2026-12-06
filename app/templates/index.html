@@ -10,7 +10,14 @@
     </div>
     <div class="field">
       <label for="category">Category</label>
-      <input id="category" name="category">
+      <select id="category" name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category }}">
+            {{ category|replace('_', ' ')|title }}
+          </option>
+        {% endfor %}
+      </select>
     </div>
     <div class="field">
       <label for="listing_type">Lost or found</label>

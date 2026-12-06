@@ -100,6 +100,7 @@ def create_app(test_config=None):
 
     from app.cli import register_cli
     from app.posts.expiry import maybe_close_expired_posts
+    from app.categories import POST_CATEGORIES
     register_cli(app)
 
     @app.get("/design-photos/<path:name>")
@@ -112,7 +113,7 @@ def create_app(test_config=None):
     @app.get("/")
     def index():
         # The browser loads post data from GET /api/posts/ using JavaScript.
-        return render_template("index.html")
+        return render_template("index.html", categories=sorted(POST_CATEGORIES))
 
     @app.errorhandler(CSRFError)
     def handle_csrf_error(error):

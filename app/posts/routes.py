@@ -174,7 +174,7 @@ def get_posts():
         return jsonify(error="page and per_page must be positive integers."), 400
     per_page = min(per_page, MAX_PER_PAGE)
 
-    statement = db.select(Item)
+    statement = db.select(Item).where(Item.resolved.is_(False)) # Filter out already resolved posts
 
     query = (request.args.get("q") or "").strip()
     category = (request.args.get("category") or "").strip().lower()

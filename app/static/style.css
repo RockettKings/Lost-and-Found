@@ -711,6 +711,20 @@ button:disabled {
   margin: 0 0.25rem;
 }
 
+#post-list {
+  width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+#post-list-pagination {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+}
+
 /* Details & media */
 .details {
   display: grid;
@@ -933,4 +947,34 @@ article .actions {
   .nav-logout {
     padding: 0.35rem 0.65rem;
   }
+}
+
+/* Allow unbroken text to wrap instead of overflowing its card. */
+.post-title,
+#post-detail h1,
+.description {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  white-space: pre-line;
+}
+
+.report-panel {
+  margin-top: 0.85rem;
+}
+
+.report-panel > summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.report-form {
+  margin-top: 1rem;
+}
+
+.report-form textarea {
+  min-height: 5rem;
+  resize: vertical;
 }

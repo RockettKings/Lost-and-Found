@@ -317,8 +317,14 @@ function detailMarkup(post) {
     ? `<img class="post-detail-photo" src="${escapeHtml(post.photo_url)}" alt="Photo of ${escapeHtml(post.title)}">`
     : "";
   const ownerButtons = post.is_owner ? `
-      <a class="button secondary" href="/posts/${post.id}/edit">Edit</a>
-      ${post.resolved && !post.auto_closed ? "" : '<button class="button" type="button" id="resolve-post">Mark resolved</button>'}` : "";
+    <a class="button secondary" href="/posts/${post.id}/edit">Edit</a>
+    ${
+      post.resolved
+        ? (!post.auto_closed
+            ? '<button class="button secondary" type="button" id="reopen-post">Reopen post</button>'
+            : "")
+        : '<button class="button" type="button" id="resolve-post">Mark resolved</button>'
+    }` : "";
   const deleteLabel = post.is_owner ? "Delete post" : "Delete post (admin)";
   const deleteButton = post.can_delete
     ? `<button class="button danger" type="button" id="delete-post">${deleteLabel}</button>`
@@ -374,6 +380,23 @@ async function setupPostDetail() {
       } catch (error) {
         setStatus(status, error.message, true);
         resolveButton.disabled = false;
+      }
+    });
+
+    const reopenButton = container.querySelector("#reopen-post");
+
+    reopenButton?.addEventListener("click", async () => {
+      reopenButton.disabled = true;
+      try {
+        await apiRequest(`/api/posts/${postId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resolved: false })
+        });
+        window.location.reload();
+      } catch (error) {
+        setStatus(status, error.message, true);
+        reopenButton.disabled = false;
       }
     });
 
