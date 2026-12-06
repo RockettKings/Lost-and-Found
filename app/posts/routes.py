@@ -229,7 +229,7 @@ def get_post(post_id):
     return jsonify(post=_serialize(item)), 200
 
 @posts_bp.post("/")
-@limiter.limit("10 per minute;50 per hour")  # Stops spam posting.
+@limiter.limit(lambda: current_app.config["POST_CREATE_RATE_LIMIT"])
 def create_post():
     auth_error = _require_login()
     if auth_error:

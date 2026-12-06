@@ -15,9 +15,9 @@ from tests.test_pages import _account, _form, _item
 OLD_KEY = "items/" + "cd" * 16 + ".jpg"
 
 
-def _jpeg():
+def _jpeg(size=(12, 8)):
     upload = BytesIO()
-    Image.new("RGB", (12, 8), "red").save(upload, format="JPEG")
+    Image.new("RGB", size, "red").save(upload, format="JPEG")
     upload.seek(0)
     return upload
 
@@ -44,11 +44,15 @@ def test_detail_shows_the_photo_from_cloud_storage(client, app, test_db, s3):
 
 def test_accepted_photo_is_uploaded_and_linked_to_the_post(client, app, test_db, s3):
     _account(client, app)
-    created = client.post("/api/posts/", data={**_form(), "photo": (_jpeg(), "wallet.jpg")})
+    created = client.post("/api/posts/", data={
+        **_form(), "photo": (_jpeg(size=(4000, 3000)), "wallet.jpg"),
+    })
     assert created.status_code == 201
     saved = test_db.session.get(Item, created.json["post"]["id"])
     assert saved.photo_key.startswith("items/")
     assert s3.put_object.call_args.kwargs["Key"] == saved.photo_key
+    with Image.open(BytesIO(s3.put_object.call_args.kwargs["Body"])) as stored_photo:
+        assert stored_photo.size == (1600, 1200)
 
 
 @pytest.mark.parametrize("failure", [

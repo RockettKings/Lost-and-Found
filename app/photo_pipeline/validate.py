@@ -1,10 +1,12 @@
 import os
 import io
+from contextlib import contextmanager
 
 from PIL import Image
 from pillow_heif import register_heif_opener
 from .photo_settings import ALLOWED_FORMATS
 from .photo_settings import MAX_PIXELS
+from .photo_settings import MAX_PHOTO_EDGE
 from .photo_settings import MAX_SIZE
 from . import errors
 
@@ -32,7 +34,7 @@ def max_size(image) -> bool:
 # Raises: errors.PhotoError (TOO_MANY_PIXELS) if width x height is over
 #         MAX_PIXELS. This is checked from the file header, before any pixels
 #         are decoded, so a tiny file that expands into a huge image is stopped.
-def path(image_path):
+def path(image_path, *, reduce_jpeg=False):
     try:
         image = Image.open(image_path)  # reads the header only
     except Image.DecompressionBombError:
@@ -46,6 +48,11 @@ def path(image_path):
         raise errors.too_many_pixels()
 
     try:
+        if reduce_jpeg and image.format == "JPEG" and max(width, height) > MAX_PHOTO_EDGE:
+            edge = max(width, height)
+            target_size = (max(1, width * MAX_PHOTO_EDGE // edge),
+                           max(1, height * MAX_PHOTO_EDGE // edge))
+            image.draft("RGB", target_size)
         image.load()  # full decode, so truncated files fail here
     except Exception:
         image.close()
@@ -61,11 +68,12 @@ def format(image) -> bool:
 
 
 # Input: a file path or an uploaded file object.
-# Output: nothing if the photo is acceptable.
+# Output: a readable PIL image, closed when the caller leaves the context.
 # Raises: errors.PhotoError with a message saying what is wrong and what to do
 #         next (FILE_NOT_FOUND, TOO_LARGE, TOO_MANY_PIXELS, NOT_AN_IMAGE or
 #         UNSUPPORTED_FORMAT).
-def check(image_path):
+@contextmanager
+def open_validated(image_path, *, reduce_jpeg=False):
     try:
         small_enough = max_size(image_path)
     except OSError:  # missing or unreadable file
@@ -74,7 +82,7 @@ def check(image_path):
     if not small_enough:
         raise errors.too_large()
 
-    # Validate a copy of uploaded files so PIL cannot close the original upload stream needed
+    # Keep Pillow from closing the caller's upload stream.
     validation_source = image_path
     validation_stream = None
 
@@ -91,20 +99,27 @@ def check(image_path):
     image = None
 
     try:
-        image = path(validation_source)
+        image = path(validation_source, reduce_jpeg=reduce_jpeg)
 
         if image is None:
             raise errors.not_an_image()
 
         if not format(image):
             raise errors.unsupported_format(image.format)
-        
+
+        yield image
     finally:
         if image is not None:
             image.close()
 
         if validation_stream is not None:
             validation_stream.close()
+
+
+def check(image_path):
+    """Raise PhotoError if an upload fails validation."""
+    with open_validated(image_path):
+        pass
 
 
 # Input: a file path or an uploaded file object.

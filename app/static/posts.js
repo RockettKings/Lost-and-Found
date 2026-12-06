@@ -21,7 +21,9 @@ async function apiRequest(url, options = {}) {
   const contentType = response.headers.get("content-type") || "";
   const data = contentType.includes("application/json")
     ? await response.json()
-    : { error: await response.text() };
+    : { error: response.status >= 500
+      ? "The server couldn't finish the request. Please try again in a moment."
+      : "The request could not be completed." };
 
   if (!response.ok) {
     const error = new Error(data.error || "The request could not be completed.");
@@ -195,6 +197,34 @@ function populateForm(form, post) {
   }
 }
 
+async function resizePostPhoto(file) {
+  const maxEdge = 1600;
+  const maxBytes = 10 * 1024 * 1024;
+  if (!file || file.type !== "image/jpeg" || !file.size || file.size > maxBytes) return file;
+
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const edge = Math.max(bitmap.width, bitmap.height);
+    if (edge <= maxEdge) return file;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * maxEdge / edge));
+    canvas.height = Math.max(1, Math.round(bitmap.height * maxEdge / edge));
+    const context = canvas.getContext("2d");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const resized = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (resized && resized.type === "image/jpeg" && resized.size < file.size) {
+      return resized;
+    }
+  } catch {
+    // Keep the original for browsers that cannot resize this image.
+  } finally {
+    bitmap?.close();
+  }
+  return file;
+}
+
 async function setupPostForm() {
   const form = document.querySelector("#post-form");
   if (!form) return;
@@ -226,6 +256,9 @@ async function setupPostForm() {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
     renderFieldErrors(form);
     setStatus(status, mode === "create" ? "Creating post…" : "Saving changes…");
 
@@ -238,6 +271,10 @@ async function setupPostForm() {
     }
 
     try {
+      const photo = formData.get("photo");
+      const resized = await resizePostPhoto(photo);
+      if (resized !== photo) formData.set("photo", resized, photo.name);
+
       const url = mode === "create" ? "/api/posts/" : `/api/posts/${postId}`;
       const method = mode === "create" ? "POST" : "PATCH";
       const { data } = await apiRequest(url, { method, body: formData });
@@ -247,6 +284,7 @@ async function setupPostForm() {
       renderFieldErrors(form, errors);
       const general = error.data?.error || errors.body || "Please correct the highlighted fields.";
       setStatus(status, general, true);
+      submitButton.disabled = false;
     }
   });
 }

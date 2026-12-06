@@ -36,6 +36,7 @@ def create_app(test_config=None):
         REMEMBER_COOKIE_SAMESITE="Lax",
         RATELIMIT_STORAGE_URI=os.getenv("RATELIMIT_STORAGE_URI", "memory://"),
         RATELIMIT_HEADERS_ENABLED=True,
+        POST_CREATE_RATE_LIMIT="10 per minute;50 per hour",
         # Open posts older than this are marked resolved automatically.
         POST_AUTO_CLOSE_DAYS=60,
         # Number of reverse proxies in front of the app (Render has one). Only trusted

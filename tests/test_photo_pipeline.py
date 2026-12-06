@@ -179,6 +179,18 @@ def test_photo_at_the_pixel_limit_is_accepted(tmp_path):
     assert decode(pipeline.process_photo(path)).size == (5000, 5000)
 
 
+def test_large_phone_jpeg_stays_upright_and_private_after_resizing(tmp_path):
+    buffer = io.BytesIO()
+    Image.new("RGB", (4000, 3000), "red").save(
+        buffer, "JPEG", exif=exif_with_gps(orientation=6),
+    )
+    path = write(tmp_path, "phone.jpg", buffer.getvalue())
+
+    result = decode(pipeline.process_upload(path))
+    assert result.size == (1200, 1600)
+    assert not result.getexif()
+
+
 def test_photo_over_the_pixel_limit_is_rejected(tmp_path):
     path = write(tmp_path, "over.png", blank_png(5001, 5000))       # a small file, over the limit
     with pytest.raises(errors.PhotoError) as caught:
