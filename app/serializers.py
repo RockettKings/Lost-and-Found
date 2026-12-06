@@ -25,6 +25,8 @@ def serialize_item(item, viewer_id=None, viewer_is_admin=False):
         "date_reported": item.date_reported.isoformat(),
         "created_at": item.created_at.isoformat() + "Z",
         "resolved": bool(item.resolved),
+        # Closed for age (60 days, Req 46), not because the item was returned.
+        "auto_closed": bool(item.auto_closed),
         "photo_url": _photo_url(item),
         "author": item.user.display_name,
         "is_owner": is_owner,

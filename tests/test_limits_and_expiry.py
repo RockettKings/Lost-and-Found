@@ -1,4 +1,4 @@
-"""Rate limiting on sensitive routes, and auto-closing posts after 60 days."""
+"""Rate limiting (global and per route, Req 29a), and auto-closing posts after 60 days (Req 46)."""
 
 from datetime import timedelta
 
@@ -6,30 +6,16 @@ import pytest
 
 from app import create_app
 from app.extensions import db
-from app.models import Item, utc_now
+from app.models import Claim, Item, Notification, utc_now
 from app.posts.expiry import close_expired_posts
 from tests.test_auth import register
 from tests.test_posts import _create_item, _create_user, _login, _valid_post_data
 
 
 @pytest.fixture
-def app(tmp_path):
-    """Same as conftest's app, but with rate limiting on (fresh counters per test)."""
-    from flask_migrate import upgrade
-    from tests.conftest import MIGRATIONS
-
-    application = create_app({
-        "TESTING": True, "APP_ENV": "testing", "SECRET_KEY": "limit-tests-only",
-        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'test.sqlite3'}",
-        "S3_BUCKET": "test-bucket", "WTF_CSRF_ENABLED": False,
-        "RATELIMIT_ENABLED": True,
-    })
-    with application.app_context():
-        upgrade(directory=MIGRATIONS)
-    yield application
-    with application.app_context():
-        db.session.remove()
-        db.engine.dispose()
+def app_config():
+    """conftest's app, but with rate limiting on (each test gets fresh counters)."""
+    return {"RATELIMIT_ENABLED": True}
 
 
 @pytest.fixture
@@ -100,6 +86,56 @@ def test_production_limits_each_client_ip_separately(tmp_path):
             db.engine.dispose()
 
 
+
+# GLOBAL RATE LIMIT (29a)
+# -----------------------
+
+GLOBAL_PER_MINUTE = 200
+
+
+def _hit(client, url, times):
+    return [client.get(url).status_code for _ in range(times)]
+
+
+def test_every_route_shares_one_global_limit(limited_client, test_db):
+    """Routes without their own limit still count toward one site-wide allowance."""
+    _create_user(test_db, "student@example.edu")
+    _login(limited_client, "student@example.edu")
+
+    statuses = _hit(limited_client, "/api/posts/", GLOBAL_PER_MINUTE + 1)
+
+    assert statuses[:-1] == [200] * GLOBAL_PER_MINUTE
+    assert statuses[-1] == 429
+    # A different page shares the same allowance and shows the friendly page.
+    page = limited_client.get("/")
+    assert page.status_code == 429
+    assert b"Too many requests" in page.data
+
+
+def test_global_limit_counts_each_account_separately(app):
+    """Two students behind the same campus IP don't use up each other's limit."""
+    # Not the test_db fixture: it holds one app context open for the whole test, and
+    # Flask-Login caches the user on it, so two clients would look like one account.
+    with app.app_context():
+        _create_user(db, "first@example.edu")
+        _create_user(db, "second@example.edu")
+    first, second = app.test_client(), app.test_client()
+    _login(first, "first@example.edu")
+    _login(second, "second@example.edu")
+
+    assert _hit(first, "/api/posts/", GLOBAL_PER_MINUTE + 1)[-1] == 429
+    assert second.get("/api/posts/").status_code == 200
+
+
+def test_health_check_and_static_files_are_never_limited(limited_client):
+    assert set(_hit(limited_client, "/healthz", GLOBAL_PER_MINUTE + 20)) == {200}
+    assert set(_hit(limited_client, "/static/style.css", GLOBAL_PER_MINUTE + 20)) == {200}
+
+
+def test_logged_out_visitors_are_limited_by_ip(limited_client):
+    assert _hit(limited_client, "/auth/register", GLOBAL_PER_MINUTE + 1)[-1] == 429
+
+
 # AUTO-CLOSING
 # ------------
 
@@ -155,3 +191,67 @@ def test_close_old_posts_command(app, test_db):
 
     assert result.exit_code == 0
     assert "Closed 1 post(s) older than 60 days." in result.output
+
+
+def test_auto_closed_posts_are_flagged(test_db):
+    user_id = _create_user(test_db, "student@example.edu")
+    old = _create_item(test_db, user_id, title="old")
+    recent = _create_item(test_db, user_id, title="recent")
+    _age_post(test_db, old, 61)
+
+    close_expired_posts()
+
+    test_db.session.expire_all()
+    assert test_db.session.get(Item, old).auto_closed is True
+    assert test_db.session.get(Item, recent).auto_closed is False
+
+
+def test_auto_close_denies_pending_claims_and_notifies_claimants(test_db):
+    owner_id = _create_user(test_db, "owner@example.edu")
+    claimant_id = _create_user(test_db, "claimant@example.edu")
+    post_id = _create_item(test_db, owner_id, listing_type="found")
+    answers = [{"question": "Colour?", "answer": "Blue"}]
+    test_db.session.add(Claim(item_id=post_id, claimant_id=claimant_id, ownership_answers=answers))
+    test_db.session.commit()
+    _age_post(test_db, post_id, 61)
+
+    close_expired_posts()
+
+    test_db.session.expire_all()
+    claim = test_db.session.execute(test_db.select(Claim)).scalar_one()
+    assert claim.status == "denied"
+    notification = test_db.session.execute(test_db.select(Notification)).scalar_one()
+    assert (notification.user_id, notification.type, notification.claim_id) == (
+        claimant_id, "claim_denied", claim.id)
+
+
+def test_auto_closed_posts_stay_out_of_resolved_history_and_stats(client, test_db):
+    user_id = _create_user(test_db, "student@example.edu")
+    returned = _create_item(test_db, user_id, title="returned")
+    expired = _create_item(test_db, user_id, title="expired")
+    test_db.session.get(Item, returned).resolved = True
+    test_db.session.commit()
+    _age_post(test_db, expired, 61)
+    close_expired_posts()
+    _login(client, "student@example.edu")
+
+    data = client.get(f"/api/profiles/{user_id}?resolved=true").get_json()
+
+    assert [post["title"] for post in data["posts"]] == ["returned"]
+    assert data["profile"]["stats"]["total_resolved"] == 1
+    assert data["profile"]["stats"]["total_posts"] == 2
+
+
+def test_owner_can_mark_an_auto_closed_post_as_returned(client, test_db):
+    user_id = _create_user(test_db, "student@example.edu")
+    post_id = _create_item(test_db, user_id)
+    _age_post(test_db, post_id, 61)
+    close_expired_posts()
+    _login(client, "student@example.edu")
+    assert client.get(f"/api/posts/{post_id}").get_json()["post"]["auto_closed"] is True
+
+    response = client.patch(f"/api/posts/{post_id}", json={"resolved": True})
+
+    assert response.status_code == 200
+    post = response.get_json()["post"]
+    assert (post["resolved"], post["auto_closed"]) == (True, False)

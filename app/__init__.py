@@ -64,8 +64,9 @@ def create_app(test_config=None):
 
     db.init_app(app)
     login_manager.init_app(app)
-    # Per-route limits are checked when the view runs, after CSRF; requests with no
-    # valid token are refused by CSRF first and can't log in or post anyway.
+    # The global limit (extensions.GLOBAL_RATE_LIMIT) is checked before every request.
+    # Stricter per-route limits are checked when the view runs, after CSRF; requests
+    # with no valid token are refused by CSRF first and can't log in or post anyway.
     limiter.init_app(app)
     csrf.init_app(app)
 

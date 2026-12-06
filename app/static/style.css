@@ -25,6 +25,12 @@
   box-sizing: border-box;
 }
 
+/* Keep the `hidden` attribute working on elements whose class sets `display`
+   (e.g. `.checkbox { display: flex }`), so JS can show and hide them. */
+[hidden] {
+  display: none !important;
+}
+
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
