@@ -62,7 +62,7 @@ def test_report_post_success(client, test_db):
 
 def test_report_user_success(client, test_db):
     reporter_id = _create_user(test_db, "reporter@example.edu", "Reporter")
-    target_id = _create_user(test_db, "target@example.edu", "Reporter")
+    target_id = _create_user(test_db, "target@example.edu", "Target")
     _login(client, "reporter@example.edu")
 
     response = client.post(f"/api/reports/users/{target_id}",
@@ -146,8 +146,8 @@ def test_report_requires_json(client, test_db):
     ([], "body"),
     ({"details": "Missing reason"}, "reason"),
     ({"reason": "invalid reason"}, "reason"),
-    ({"reason": "spam", "unexpected": "field"}, "body")
-    ({"reason": "spam", "details": 123}, "details")
+    ({"reason": "spam", "unexpected": "field"}, "body"),
+    ({"reason": "spam", "details": 123}, "details"),
     ({"reason": "spam", "details": "x"*501}, "details")
 ])
 def test_invalid_post_payload_rejected(client, test_db, payload, error_key):
@@ -161,8 +161,7 @@ def test_invalid_post_payload_rejected(client, test_db, payload, error_key):
     assert error_key in response.get_json()["errors"]
     assert test_db.session.query(Report).count() == 0
 
-# Review
-def test_user_report_rejects_only_reason(client, test_db):
+def test_user_report_rejects_post_specific_reason(client, test_db):
     _create_user(test_db, "reporter@example.edu", "Reporter")
     target_id = _create_user(test_db, "target@example.edu", "Target")
     _login(client, "reporter@example.edu")
@@ -238,7 +237,7 @@ def test_admin_reports_page_display(client, test_db):
     response = client.get("/admin/reports/")
     assert response.status_code == 200
     assert b"Laptop" in response.data
-    assert b"Prohibited Material." in response.data
+    assert b"Prohibited material." in response.data
     assert b"Repeated abusive messages." in response.data
     assert b"Banned User" in response.data
     assert b"This closed report should not appear" not in response.data
@@ -249,18 +248,18 @@ def test_unauthorized_admin_actions(client, test_db, action):
     reporter_id = _create_user(test_db, "reporter@example.edu", "Reporter")
     owner_id = _create_user(test_db, "owner@example.edu", "Owner")
     item_id = _create_item(test_db, owner_id)
-    post_report_id = _create_report(test_db, reporter_id=reporter_id, target_item_id=item_id)
-    target_id = _create_report(test_db, "target@example.edu", "Target")
-    user_report_id = _create_report(test_db, reporter_id=reporter_id, target_user_id=target_id)
+    post_report_id = _create_report(test_db, reporter_id, target_item_id=item_id)
+    target_id = _create_user(test_db, "target@example.edu", "Target")
+    user_report_id = _create_report(test_db, reporter_id, target_user_id=target_id)
     banned_id = _create_user(test_db, "banned@example.edu", "Banned", is_banned=True)
     _login(client, "reporter@example.edu")
 
     paths = {
         "dismiss": f"/admin/reports/{post_report_id}/dismiss",
-        "delete-post": f"admin/reports/{post_report_id}/delete-post",
+        "delete-post": f"/admin/reports/{post_report_id}/delete-post",
         "ban-user": f"/admin/reports/{user_report_id}/ban-user",
-        "ban": f"admin/users/{target_id}/ban",
-        "unban": f"admin/users/{banned_id}/unban"
+        "ban": f"/admin/users/{target_id}/ban",
+        "unban": f"/admin/users/{banned_id}/unban"
     }
     
     response = client.post(paths[action])
@@ -278,7 +277,7 @@ def test_dismiss_open_report(client, test_db):
     owner_id = _create_user(test_db, "owner@example.edu", "Owner")
     item_id = _create_item(test_db, owner_id)
     report_id = _create_report(test_db, reporter_id, target_item_id=item_id)
-    _login(client, owner_id)
+    _login(client, "admin@example.edu")
 
     response = client.post(f"/admin/reports/{report_id}/dismiss")
     assert response.status_code == 302
