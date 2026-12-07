@@ -7,10 +7,11 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from app.claims.default_questions import default_questions_for
 from app.claims.forms import ClaimForm, QuestionsForm, ReviewForm
 from app.extensions import db
 from app.messages.routes import conversation_updates, render_conversation
-from app.messages.service import add_message
+from app.messages.service import add_claim_decision_message, add_message
 from app.models import Claim, Item, Notification
 
 claims_bp = Blueprint("claims", __name__)
@@ -69,9 +70,10 @@ def questions(item_id):
             db.session.rollback()
             abort(409, description="The item changed. Refresh before editing its questions.")
         db.session.commit()
-        flash("Ownership questions saved.", "success")
+        flash("Your questions were saved." if questions else "Only the automatic questions will be asked.", "success")
         return redirect(url_for("post_pages.detail", post_id=item.id), code=303)
-    return render_template("claims/questions.html", item=item, form=form, locked=locked), (400 if request.method == "POST" else 200)
+    return render_template("claims/questions.html", item=item, form=form, locked=locked,
+                           default_questions=default_questions_for(item.category)), (400 if request.method == "POST" else 200)
 
 
 @claims_bp.route("/posts/<int:item_id>/claims/new", methods=["GET", "POST"])
@@ -183,10 +185,12 @@ def review(claim_id):
         abort(409, description="This claim has already been reviewed.")
     db.session.add(Notification(user_id=claim.claimant_id,
                                 type=f"claim_{form.decision.data}", claim=claim))
+    # Req 49: the claimant hears the decision in the conversation, then any pickup note.
+    add_claim_decision_message(claim, form.decision.data)
     if form.decision.data == "approved" and form.note.data:
         add_message(current_user.id, claim.claimant_id, item.id, form.note.data)
     db.session.commit()
-    flash("Claim approved." if form.decision.data == "approved" else "Claim denied.", "success")
+    flash("Claim approved." if form.decision.data == "approved" else "Claim marked not a match.", "success")
     return redirect(url_for("claims.detail", claim_id=claim.id), code=303)
 
 

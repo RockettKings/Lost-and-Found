@@ -70,7 +70,7 @@ def test_owner_can_set_questions_and_claimant_sees_them(client, test_db, found_i
     assert b'name="answers-0"' in form.data and b'name="answers-1"' in form.data
 
 
-@pytest.mark.parametrize("data", [{}, {"questions-0": "   "}, {"questions-0": "x" * 201},
+@pytest.mark.parametrize("data", [{"questions-0": "x" * 201},
                                   {f"questions-{i}": "Question" for i in range(4)}])
 def test_invalid_questions_are_not_saved(client, test_db, found_item, data):
     sign_in(client, "owner")
@@ -78,6 +78,16 @@ def test_invalid_questions_are_not_saved(client, test_db, found_item, data):
     assert response.status_code == 400
     test_db.session.expire_all()
     assert found_item.ownership_questions == [QUESTION]
+
+
+@pytest.mark.parametrize("data", [{}, {"questions-0": "   "}])
+def test_blank_questions_clear_the_extras(client, test_db, found_item, data):
+    # Req 51: category questions are asked automatically, so the poster's own are optional.
+    sign_in(client, "owner")
+    response = client.post(f"/posts/{found_item.id}/ownership-questions", data=data)
+    assert response.status_code == 303
+    test_db.session.expire_all()
+    assert found_item.ownership_questions == []
 
 
 def test_submission_saves_private_answers_and_server_owned_fields(client, test_db, found_item):

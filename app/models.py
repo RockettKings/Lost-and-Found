@@ -139,6 +139,8 @@ class Message(db.Model):
     item_id = db.Column(db.Integer, db.ForeignKey("items.id", ondelete="SET NULL"), nullable=True)
     text = db.Column(db.String(2000), nullable=False)
     sent_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    # Req 48: prompts and claim decisions the app sends on the poster's behalf.
+    is_automated = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("0"))
     sender = db.relationship("User", foreign_keys=[sender_id])
     recipient = db.relationship("User", foreign_keys=[recipient_id])
     item = db.relationship("Item")

@@ -220,9 +220,15 @@ def test_auto_close_denies_pending_claims_and_notifies_claimants(test_db):
     test_db.session.expire_all()
     claim = test_db.session.execute(test_db.select(Claim)).scalar_one()
     assert claim.status == "denied"
-    notification = test_db.session.execute(test_db.select(Notification)).scalar_one()
-    assert (notification.user_id, notification.type, notification.claim_id) == (
-        claimant_id, "claim_denied", claim.id)
+    notifications = test_db.session.execute(test_db.select(Notification)).scalars().all()
+    assert sorted((n.user_id, n.type) for n in notifications) == [
+        (claimant_id, "claim_denied"), (claimant_id, "message")]
+    denied = next(n for n in notifications if n.type == "claim_denied")
+    assert denied.claim_id == claim.id
+    # Req 49: the claimant also reads the decision in their conversation.
+    message = next(n for n in notifications if n.type == "message").message
+    assert message.is_automated and message.text == "The finder marked this claim as not a match."
+    assert (message.sender_id, message.recipient_id, message.item_id) == (owner_id, claimant_id, post_id)
 
 
 def test_auto_closed_posts_stay_out_of_resolved_history_and_stats(client, test_db):

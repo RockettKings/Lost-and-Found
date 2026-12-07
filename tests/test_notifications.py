@@ -1,4 +1,5 @@
-"""Reqs 34/44: real events, private inboxes, read state, and direct targets."""
+"""Reqs 34/44/50: notifications are stored for real events, read when the conversation
+is opened, and counted by the Messages badge. The separate inbox page is gone (Req 50)."""
 
 import re
 from datetime import datetime, timedelta
@@ -59,8 +60,8 @@ def test_claim_submission_notifies_only_poster(app, accounts):
                 notification.message_id, notification.read) == (
                     accounts["poster"], "claim_submitted", claim_id, None, False)
         assert notification.created_at is not None
-    assert b"New claim on Lost blue bag" in sign_in(app, "poster").get("/notifications/").data
-    assert b"No notifications yet" in sign_in(app, "outsider").get("/notifications/").data
+    assert b"New claim" in sign_in(app, "poster").get("/messages/").data
+    assert b"No messages or claims yet" in sign_in(app, "outsider").get("/messages/").data
 
 
 @pytest.mark.parametrize("decision", ["approved", "denied"])
@@ -73,17 +74,21 @@ def test_claim_review_notifies_claimant_once_and_opens_specific_claim(app, accou
     with app.app_context():
         notifications = db.session.scalars(db.select(Notification).where(
             Notification.user_id == accounts["claimant"])).all()
-        assert len(notifications) == 1
-        notification = notifications[0]
-        assert notification.claim_id == claim_id and not notification.read
-        assert notification.type == f"claim_{decision}"
-        notification_id = notification.id
+        by_type = {notification.type: notification for notification in notifications}
+        # Req 49: one stored decision, plus one message that the badge counts.
+        assert sorted(by_type) == sorted([f"claim_{decision}", "message"])
+        assert by_type[f"claim_{decision}"].claim_id == claim_id
+        assert by_type["message"].message.is_automated
+        assert not any(notification.read for notification in notifications)
+        message_notification_id = by_type["message"].id
     claimant = sign_in(app, "claimant")
-    opened = claimant.post(f"/notifications/{notification_id}/open")
-    assert opened.status_code == 303 and opened.location == f"/claims/{claim_id}"
-    assert decision.capitalize().encode() in claimant.get(opened.location).data
+    assert claimant.get("/messages/unread-count").json == {"unread": 1}
+    page = claimant.get(f"/claims/{claim_id}")
+    label = b"Approved" if decision == "approved" else b"Not a match"
+    assert label in page.data
     with app.app_context():
-        assert db.session.get(Notification, notification_id).read is True
+        assert db.session.get(Notification, message_notification_id).read is True
+    assert claimant.get("/messages/unread-count").json == {"unread": 0}
 
 
 def test_new_claim_notification_opens_claim_for_poster(app, accounts):
@@ -91,11 +96,11 @@ def test_new_claim_notification_opens_claim_for_poster(app, accounts):
     with app.app_context():
         notification_id = db.session.scalar(db.select(Notification.id))
     poster = sign_in(app, "poster")
-    opened = poster.post(f"/notifications/{notification_id}/open")
-    assert opened.status_code == 303 and opened.location == f"/claims/{claim_id}"
-    page = poster.get(opened.location)
+    page = poster.get(f"/claims/{claim_id}")
     assert b"A red pen" in page.data and b"Approve" in page.data
-    assert sign_in(app, "outsider").get(opened.location).status_code == 404
+    with app.app_context():
+        assert db.session.get(Notification, notification_id).read is True
+    assert sign_in(app, "outsider").get(f"/claims/{claim_id}").status_code == 404
 
 
 def test_message_and_reply_notify_their_recipients_and_open_message(app, accounts):
@@ -103,86 +108,65 @@ def test_message_and_reply_notify_their_recipients_and_open_message(app, account
     sent = claimant.post(f"/messages/new?item_id={accounts['item']}", data={"text": "Hello"})
     assert sent.status_code == 302
     with app.app_context():
-        notification = db.session.scalars(db.select(Notification)).one()
-        assert notification.user_id == accounts["poster"]
-        assert notification.type == "message" and notification.claim_id is None
-        assert notification.message_id is not None and not notification.read
-        notification_id = notification.id
+        notifications = db.session.scalars(db.select(Notification)).all()
+        # The first message on a found post also starts a claim (Req 48). The automated
+        # prompt that opens the thread notifies nobody.
+        assert {(n.user_id, n.type) for n in notifications} == {
+            (accounts["poster"], "message"), (accounts["poster"], "claim_submitted")}
+        message_notification = next(n for n in notifications if n.type == "message")
+        assert message_notification.message.text == "Hello" and not message_notification.read
+        notification_id = message_notification.id
     poster = sign_in(app, "poster")
-    inbox = poster.get("/notifications/")
-    assert b"Unread" in inbox.data and b"New message from" in inbox.data
+    assert poster.get("/messages/unread-count").json == {"unread": 1}
     # Merely viewing the list does not consume the notification.
+    assert b"Hello" in poster.get("/messages/").data
     with app.app_context():
         assert db.session.get(Notification, notification_id).read is False
-    opened = poster.post(f"/notifications/{notification_id}/open")
-    assert opened.status_code == 303 and opened.location == sent.location
-    assert b"Hello" in poster.get(opened.location).data
-    assert poster.post(opened.location, data={"text": "Hi back"}).status_code == 302
+    assert b"Hello" in poster.get(sent.location).data
+    assert poster.post(sent.location, data={"text": "Hi back"}).status_code == 302
     with app.app_context():
         assert db.session.get(Notification, notification_id).read is True
         reply_notification = db.session.scalars(db.select(Notification).where(
             Notification.user_id == accounts["claimant"])).one()
         assert not reply_notification.read
         assert reply_notification.message.text == "Hi back"
-    assert b'class="unread"' not in poster.get("/notifications/").data
-    # Reopening is safe and does not create another notification.
-    assert poster.post(f"/notifications/{notification_id}/open").location == sent.location
-    with app.app_context():
-        assert len(db.session.scalars(db.select(Notification)).all()) == 2
+    assert poster.get("/messages/unread-count").json == {"unread": 0}
 
 
 def test_foreign_and_anonymous_users_cannot_read_or_mark_notifications(app, accounts):
-    sign_in(app, "claimant").post(
+    sent = sign_in(app, "claimant").post(
         f"/messages/new?to={accounts['poster']}", data={"text": "Private"})
     with app.app_context():
         notification_id = db.session.scalar(db.select(Notification.id))
     outsider = sign_in(app, "outsider")
-    assert b"No notifications yet" in outsider.get("/notifications/").data
-    assert outsider.post(f"/notifications/{notification_id}/open").status_code == 404
+    assert outsider.get(sent.location).status_code == 404
+    assert outsider.get("/messages/unread-count").json == {"unread": 0}
     anonymous = app.test_client()
-    assert anonymous.get("/notifications/").status_code == 302
-    assert anonymous.post(f"/notifications/{notification_id}/open").status_code == 302
-    assert outsider.post("/notifications/99999/open").status_code == 404
+    assert anonymous.get("/messages/").status_code == 302
+    assert anonymous.get("/messages/unread-count").status_code == 302
     with app.app_context():
         assert db.session.get(Notification, notification_id).read is False
 
 
-def test_inbox_orders_by_time_then_id_and_paginates(app, accounts):
+def test_badge_counts_only_unread_message_notifications(app, accounts):
     base_time = datetime(2026, 11, 1, 12)
     with app.app_context():
         message = Message(sender_id=accounts["claimant"], recipient_id=accounts["poster"], text="Hello")
         notifications = [Notification(user_id=accounts["poster"], type="message", message=message,
-                                      created_at=base_time + timedelta(minutes=i)) for i in range(21)]
-        # Equal times use the newer id as a stable tie-breaker.
-        notifications[-1].created_at = notifications[-2].created_at
+                                      created_at=base_time + timedelta(minutes=i)) for i in range(3)]
+        notifications[0].read = True
         db.session.add_all(notifications)
         db.session.commit()
-        expected = [n.id for n in reversed(notifications)]
+    submit_claim(app, accounts)  # a claim_submitted notification is not a message
+    assert sign_in(app, "poster").get("/messages/unread-count").json == {"unread": 2}
+
+
+def test_notification_inbox_page_and_bell_are_removed(app, accounts):
     poster = sign_in(app, "poster")
-    first = poster.get("/notifications/").get_data(as_text=True)
-    second = poster.get("/notifications/?page=2").get_data(as_text=True)
-    def ids(page):
-        return [int(value) for value in re.findall(r'data-notification-id="(\d+)"', page)]
-
-    assert ids(first) == expected[:20]
-    assert ids(second) == expected[20:]
-
-
-def test_open_requires_post_and_csrf(app, accounts):
-    sign_in(app, "claimant").post(
-        f"/messages/new?to={accounts['poster']}", data={"text": "Hello"})
-    with app.app_context():
-        notification_id = db.session.scalar(db.select(Notification.id))
-    poster = sign_in(app, "poster")
-    app.config["WTF_CSRF_ENABLED"] = True
-    path = f"/notifications/{notification_id}/open"
-    assert poster.get(path).status_code == 405
-    assert poster.post(path).status_code == 400
-    with app.app_context():
-        assert db.session.get(Notification, notification_id).read is False
-    page = poster.get("/notifications/").get_data(as_text=True)
-    token = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', page).group(1)
-    assert poster.post(path, data={"csrf_token": token}).status_code == 303
+    assert poster.get("/notifications/").status_code == 404
+    home = poster.get("/").get_data(as_text=True)
+    assert 'aria-label="Notifications"' not in home
+    assert "data-unread-badge" in home
 
 
 def test_invalid_message_saves_no_notification(app, accounts):
@@ -220,7 +204,7 @@ def test_deleted_claim_cleans_up_its_notifications(app, accounts):
         db.session.delete(db.session.get(Claim, claim_id))
         db.session.commit()
         assert db.session.scalar(db.select(Notification.id)) is None
-    assert b"No notifications yet" in poster.get("/notifications/").data
+    assert poster.get("/messages/unread-count").json == {"unread": 0}
 
 
 def test_failed_notification_rolls_back_claim_decision(app, accounts):
@@ -242,7 +226,8 @@ def test_failed_notification_rolls_back_claim_decision(app, accounts):
     assert poster.post(f"/claims/{claim_id}/review", data={"decision": "approved"}).status_code == 303
     with app.app_context():
         assert db.session.get(Claim, claim_id).status == "approved"
-        assert len(db.session.scalars(db.select(Notification)).all()) == 2
+        # claim_submitted, claim_approved, and the automated decision message (Req 49).
+        assert len(db.session.scalars(db.select(Notification)).all()) == 3
 
 
 def test_notification_migration_preserves_existing_messages(app, accounts):

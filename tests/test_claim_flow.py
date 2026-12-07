@@ -1,4 +1,6 @@
-"""Req 45: exercise the claim workflow through the app's pages and APIs."""
+"""Req 45: exercise the claim workflow through the app's pages and APIs.
+
+Since Reqs 47-49 the claim starts from the post's contact button and the first message."""
 
 import re
 from datetime import date
@@ -12,7 +14,6 @@ from app.models import Claim, Item, Message
 TITLE = "Found blue backpack"
 QUESTION = "What is inside the front pocket?"
 ANSWER = "A calculator with a zebra sticker"
-DETAILS = "I left the backpack at the library after class."
 PICKUP_NOTE = "Meet me by the front desk."
 POST_LIMIT = 2
 
@@ -94,59 +95,56 @@ def found_post(poster):
 
 @pytest.mark.parametrize("decision", ["approved", "denied"])
 def test_found_post_claim_flow(app, poster, claimant, third_user, found_post, decision):
+    """Reqs 45 and 47-49: a claim starts from the contact button and the first message."""
     item_page = f"/posts/{found_post}"
     item_api = f"/api/posts/{found_post}"
-    claim_form = f"{item_page}/claims/new"
+    compose = f"/messages/new?item_id={found_post}"
     detail = claimant.get(item_page)
     assert detail.status_code == 200
-    assert claim_form.encode() in detail.data
-
-    compose = f"/messages/new?item_id={found_post}"
     assert compose.encode() in detail.data
-    old_message = claimant.post(compose, data={
-        "csrf_token": csrf_token(claimant.get(compose)),
-        "text": "I think this might be my backpack.",
-    })
-    assert old_message.status_code == 302
+    assert "This is mine – message the finder".encode() in detail.data
+    assert f"{item_page}/claims/new".encode() not in detail.data
 
-    page = claimant.get(claim_form)
-    assert QUESTION.encode() in page.data
-    version = page_field(page, r'name="questions_version"[^>]*value="([^"]+)"')
-    submitted = claimant.post(claim_form, data={
-        "csrf_token": csrf_token(page),
-        "questions_version": version,
-        "answers-0": ANSWER,
-        "supporting_details": DETAILS,
+    compose_page = claimant.get(compose)
+    assert b"Automated message" in compose_page.data
+    assert QUESTION.encode() in compose_page.data
+    submitted = claimant.post(compose, data={
+        "csrf_token": csrf_token(compose_page),
+        "text": ANSWER,
     })
-    assert submitted.status_code == 303
+    assert submitted.status_code == 302
     pending = claimant.get(submitted.location)
     assert pending.status_code == 200
     assert b"data-claim-status>Pending</strong>" in pending.data
-    assert b"I think this might be my backpack." in pending.data
+    assert ANSWER.encode() in pending.data and QUESTION.encode() in pending.data
 
     with app.app_context():
         claim = db.session.scalars(db.select(Claim)).one()
         assert claim.item_id == found_post
         assert claim.claimant.email == "claimant@example.edu"
         assert claim.status == "pending"
-        assert claim.ownership_answers == [{"question": QUESTION, "answer": ANSWER}]
-        assert claim.supporting_details == DETAILS
+        # The answers are the conversation itself (Req 48).
+        assert claim.ownership_answers == []
+        assert claim.supporting_details is None
         claim_id = claim.id
+        opening = db.session.scalars(db.select(Message).order_by(Message.id)).all()
+        assert [(m.sender.email, m.is_automated) for m in opening] == [
+            ("poster@example.edu", True), ("claimant@example.edu", False)]
+        assert QUESTION in opening[0].text and opening[1].text == ANSWER
 
     thread_url = f"/claims/{claim_id}"
     assert submitted.location == thread_url
     assert claimant.get(compose).location == thread_url
-    assert claimant.get(old_message.location).location == thread_url
     poster_inbox = poster.get("/messages/")
     assert b"New claim" in poster_inbox.data
     assert poster_inbox.data.count(f'href="{thread_url}"'.encode()) == 1
-    assert f'href="{old_message.location}"'.encode() not in poster_inbox.data
     assert poster.get("/messages/unread-count").json == {"unread": 1}
 
     review_url = f"/claims/{claim_id}/review"
     review = poster.get(thread_url)
     assert review_url.encode() in review.data
     assert ANSWER.encode() in review.data
+    assert b"Not a match" in review.data
     assert poster.get("/messages/unread-count").json == {"unread": 0}
     outsider_detail = third_user.get(thread_url)
     assert outsider_detail.status_code == 404
@@ -156,13 +154,12 @@ def test_found_post_claim_flow(app, poster, claimant, third_user, found_post, de
         "csrf_token": outsider_token, "decision": decision,
     }).status_code == 403
 
-    second_page = third_user.get(claim_form)
-    second_claim = third_user.post(claim_form, data={
+    second_page = third_user.get(compose)
+    second_claim = third_user.post(compose, data={
         "csrf_token": csrf_token(second_page),
-        "questions_version": version,
-        "answers-0": "A second claimant's private answer",
+        "text": "A second claimant's private answer",
     })
-    assert second_claim.status_code == 303
+    assert second_claim.status_code == 302 and second_claim.location != thread_url
     assert thread_url.encode() not in third_user.get("/messages/").data
     assert claimant.get(second_claim.location).status_code == 404
     assert b"second claimant" not in poster.get(thread_url).data
@@ -181,15 +178,20 @@ def test_found_post_claim_flow(app, poster, claimant, third_user, found_post, de
     assert poster.post(review_url, data={
         "csrf_token": csrf_token(review), "decision": decision, "note": PICKUP_NOTE,
     }).status_code == 409
-    assert claimant.get("/messages/unread-count").json == {"unread": int(decision == "approved")}
+    # Req 49: the decision message, plus the pickup note when approved.
+    assert claimant.get("/messages/unread-count").json == {"unread": 1 + int(decision == "approved")}
+    label = "Approved" if decision == "approved" else "Not a match"
+    decision_text = ("Your claim was approved." if decision == "approved"
+                     else "The finder marked this claim as not a match.")
     cursor = page_field(pending, r'data-cursor="(\d+)"')
     updates = claimant.get(f"{thread_url}/updates?after={cursor}").json
-    assert updates["claim_status"] == decision.capitalize()
+    assert updates["claim_status"] == label
+    assert decision_text in updates["html"]
     assert (PICKUP_NOTE in updates["html"]) == (decision == "approved")
     assert updates["unread"] == 0
     result = claimant.get(submitted.location)
     assert result.status_code == 200
-    assert f"data-claim-status>{decision.capitalize()}</strong>".encode() in result.data
+    assert f"data-claim-status>{label}</strong>".encode() in result.data
     with app.app_context():
         assert db.session.get(Claim, claim_id).status == decision
 
@@ -206,13 +208,13 @@ def test_found_post_claim_flow(app, poster, claimant, third_user, found_post, de
             db.select(Message).order_by(Message.id)
         ).all()
         assert all(message.item_id == found_post for message in messages)
-        assert sum(message.text == PICKUP_NOTE for message in messages) == int(decision == "approved")
-        assert [(message.sender.email, message.recipient.email) for message in messages[:2]] == [
-            ("claimant@example.edu", "poster@example.edu"),
-        ] * 2
-        assert [(message.sender.email, message.recipient.email) for message in messages[2:]] == [
-            ("poster@example.edu", "claimant@example.edu"),
-        ] * (1 + int(decision == "approved"))
+        pair = {"poster@example.edu", "claimant@example.edu"}
+        thread = [message for message in messages
+                  if {message.sender.email, message.recipient.email} == pair]
+        assert sum(message.text == PICKUP_NOTE for message in thread) == int(decision == "approved")
+        expected = [("poster", True), ("claimant", False), ("claimant", False), ("poster", True)]
+        expected += [("poster", False)] * (1 + int(decision == "approved"))
+        assert [(message.sender.email.split("@")[0], message.is_automated) for message in thread] == expected
 
     for non_owner in (claimant, third_user):
         headers = {"X-CSRFToken": csrf_token(non_owner.get(item_page))}
