@@ -598,7 +598,7 @@ the metadata was removed. The automated version of this check is
 | Jonathan Kazmaier | Frontend Lead; Image Pipeline |
 | Lydia Peng | QA Lead; Messaging and Notifications |
  
-Built over three agile sprints, Nov 8 to Nov 29, 2026, worth 219 story points
+Built over three agile sprints, Nov 8 to Dec 6, 2026, worth 219 story points
 in total. The schedule and points for each person are in the
 [sprint plan](documents/sprint-plan.md).
  
