@@ -1,3 +1,23 @@
+# ============================================================================
+# Prologue
+# Name:          tests/test_category_guess.py
+# Description:   Req 13 tests: the model's accuracy on the 93 held-out sample
+#                photos, and the post form's category prefill (threshold,
+#                missing weights, bad uploads, guess is only a suggestion).
+# Inputs:        pytest fixtures (client, app, test_db) and
+#                tests/sample_photos/. Real-model tests use the weights file
+#                and are skipped without it.
+# Outputs:       Pass/fail results; the accuracy and precision measured are
+#                recorded as test properties.
+# Errors/notes:  Fails when accuracy or precision drops under the floors in
+#                documents/model-decisions.md.
+# Collaborators: Lydia Peng (added the Req 13 sample-photo accuracy tests);
+#                Claude Opus 5 (AI assistant; co-author on commit f60b66c)
+# Author:        Jaycob Campos
+# Created:       2026-11-20
+# Revised:       2026-12-05 Lydia Peng: added the sample-photo accuracy and
+#                precision tests
+# ============================================================================
 """Req 13: held-out category accuracy and the post form's category prefill.
 
 Real predictions use the fixed 93-photo test fixture. Form tests use fakes and

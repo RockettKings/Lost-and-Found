@@ -1,3 +1,25 @@
+# ============================================================================
+# Prologue
+# Name:          cnn.py
+# Description:   Req 5c/5d: training script for the category model. Holds the
+#                hand-built CNN baseline (Net) and the pretrained-backbone
+#                model (EfficientNet-B0 or ResNet-18 with our own final
+#                layer), trains with early stopping, and logs the results.
+# Inputs:        The labeled photos in documents/dataset (through
+#                data_pipeline.py). main() takes an optional seed, backbone,
+#                weights path and epoch count; the constants at the top set
+#                the training settings.
+# Outputs:       best_weights_<backbone>.pt (best validation accuracy),
+#                documents/model-results.md, and a summary row in
+#                documents/model-experiments.md. main() returns (best
+#                validation accuracy, best epoch).
+# Errors/notes:  Downloads pretrained weights on first use (needs a network
+#                connection). Training is slow without a GPU.
+# Collaborators: Claude Opus 5 (AI assistant; co-author on commit f60b66c)
+# Author:        Jaycob Campos
+# Created:       2026-11-20
+# Revised:       None
+# ============================================================================
 import os
 from datetime import datetime
 from pathlib import Path

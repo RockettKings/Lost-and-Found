@@ -1,3 +1,22 @@
+# ============================================================================
+# Prologue
+# Name:          app/posts/photo_search.py
+# Description:   Req 12: POST /api/posts/photo-search. Cleans an uploaded
+#                photo, guesses its category, and returns the open found posts
+#                in that category. Only found posts are returned, so nobody
+#                can browse other people's lost belongings by photo.
+# Inputs:        A logged-in user's multipart request with a 'photo' file.
+# Outputs:       JSON {category, confidence, fallback, posts, total}: the
+#                newest open found posts in the guessed category (capped at
+#                MAX_PER_PAGE) and the full count. When the model is unsure,
+#                fallback is true with a message and a link to keyword search.
+# Errors/notes:  401 when not logged in; 400 when the photo is missing, too
+#                large, or not an image. The search photo is never stored.
+# Collaborators: None
+# Author:        Jaycob Campos
+# Created:       2026-12-05
+# Revised:       None
+# ============================================================================
 """Requirement 12: search open found posts by uploading a photo of the item.
 
 The photo goes through the same validation as a post photo, the model guesses

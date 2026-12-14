@@ -1,3 +1,21 @@
+# ============================================================================
+# Prologue
+# Name:          data_pipeline.py
+# Description:   Req 5c: loads the labeled dataset, splits it 70/15/15 into
+#                training, validation and test within every category using a
+#                fixed seed, and builds the DataLoaders.
+# Inputs:        DATASET_ROOT (documents/dataset, one folder per category),
+#                SEED (581), BATCH_SIZE (32).
+# Outputs:       split_dataset(): (training, validation, test) subsets.
+#                make_loaders(): (training, validation, test, clean_training)
+#                DataLoaders.
+# Errors/notes:  Fails if documents/dataset is missing. The same seed always
+#                gives the same split, so the test set stays held out.
+# Collaborators: Claude Opus 5 (AI assistant; co-author on commit f60b66c)
+# Author:        Jaycob Campos
+# Created:       2026-11-20
+# Revised:       None
+# ============================================================================
 from pathlib import Path
 from random import Random
 

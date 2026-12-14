@@ -1,3 +1,21 @@
+# ============================================================================
+# Prologue
+# Name:          app/claims/default_questions.py
+# Description:   Req 51: the ownership questions asked automatically for each
+#                category, three per category, chosen as recorded in
+#                documents/ownership-questions.md.
+# Inputs:        default_questions_for(category): a category string.
+#                questions_for(item): an Item with category and
+#                ownership_questions.
+# Outputs:       A list of question strings: the category's questions, then
+#                any extra questions the poster added.
+# Errors/notes:  An unknown category falls back to the 'other' questions
+#                instead of raising.
+# Collaborators: None
+# Author:        Jaycob Campos
+# Created:       2026-12-06
+# Revised:       None
+# ============================================================================
 """Req 51: ownership questions asked automatically, by category.
 
 Each category keeps the three questions that scored highest on "can't be faked or

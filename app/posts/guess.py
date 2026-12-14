@@ -1,3 +1,19 @@
+# ============================================================================
+# Prologue
+# Name:          app/posts/guess.py
+# Description:   Req 5f: POST /api/posts/category-guess, the endpoint the post
+#                form calls to prefill the category from the chosen photo.
+# Inputs:        A logged-in user's multipart request with a 'photo' file.
+# Outputs:       JSON {category, confidence} with status 200. category is null
+#                when there is no photo, the file is not an image, or the
+#                model is unsure.
+# Errors/notes:  401 JSON when not logged in. Bad or missing photos are not
+#                errors here; the create/update route rejects them later.
+# Collaborators: Claude Opus 5 (AI assistant; co-author on commit f60b66c)
+# Author:        Jaycob Campos
+# Created:       2026-11-20
+# Revised:       None
+# ============================================================================
 """Requirement 5f: the endpoint the post form calls to prefill a category.
 
 Registered on the existing posts blueprint from app/posts/__init__.py, so

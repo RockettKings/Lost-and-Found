@@ -1,3 +1,19 @@
+# ============================================================================
+# Prologue
+# Name:          migrations/versions/0011_message_is_automated.py
+# Description:   Req 48: database migration that adds messages.is_automated,
+#                which marks the messages the app sends on its own.
+# Inputs:        Run by Alembic (flask db upgrade / downgrade) after revision
+#                0010.
+# Outputs:       upgrade(): adds the column, default false, so existing
+#                messages stay as user messages. downgrade(): drops it.
+# Errors/notes:  None expected; existing rows keep working through the server
+#                default.
+# Collaborators: None
+# Author:        Jaycob Campos
+# Created:       2026-12-06
+# Revised:       None
+# ============================================================================
 """Mark messages the app sends automatically (Req 48).
 
 Revision ID: 0011

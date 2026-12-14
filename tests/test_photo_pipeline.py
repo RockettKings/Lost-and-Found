@@ -1,3 +1,20 @@
+# ============================================================================
+# Prologue
+# Name:          tests/test_photo_pipeline.py
+# Description:   Tests for the photo pipeline (Req 7 and the GPS removal):
+#                valid formats pass, bad and corrupt files are refused without
+#                crashing, GPS is removed, phone photos come out upright, and
+#                the size and pixel limits hold.
+# Inputs:        pytest's tmp_path and photos generated in the file.
+# Outputs:       Pass/fail results.
+# Errors/notes:  None beyond failing assertions.
+# Collaborators: Andrew Kruckemyer (resize tests); Claude Opus 5 (AI
+#                assistant; co-author on commit f60b66c)
+# Author:        Jaycob Campos
+# Created:       2026-11-20
+# Revised:       2026-12-05 Andrew Kruckemyer: tests for resizing photos
+#                before upload
+# ============================================================================
 import io
 import os
 

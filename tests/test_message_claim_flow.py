@@ -1,3 +1,18 @@
+# ============================================================================
+# Prologue
+# Name:          tests/test_message_claim_flow.py
+# Description:   Tests for Reqs 47-51: one contact button per post, the
+#                automated first message, claims started from it, and the
+#                automatic ownership questions.
+# Inputs:        pytest fixtures (app) and test users made in the file.
+# Outputs:       Pass/fail results.
+# Errors/notes:  None beyond failing assertions. Runs on the separate test
+#                database.
+# Collaborators: None
+# Author:        Jaycob Campos
+# Created:       2026-12-06
+# Revised:       None
+# ============================================================================
 """Reqs 47-49: one contact button, an automated first message, and claims started from it."""
 
 import pytest

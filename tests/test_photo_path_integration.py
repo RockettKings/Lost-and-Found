@@ -1,3 +1,19 @@
+# ============================================================================
+# Prologue
+# Name:          tests/test_photo_path_integration.py
+# Description:   Req 5g, local half: runs the photo path end to end before
+#                every deploy. Checks that a photo post is saved and shown,
+#                the stored bytes have no GPS or EXIF, a text file renamed
+#                .jpg is refused, and the category guess fills or leaves the
+#                field correctly.
+# Inputs:        pytest fixtures (client, app, test_db) and a faked S3 upload.
+# Outputs:       Pass/fail results.
+# Errors/notes:  None beyond failing assertions. Never touches real S3.
+# Collaborators: None
+# Author:        Jaycob Campos
+# Created:       2026-12-05
+# Revised:       None
+# ============================================================================
 """Requirement 5g: the photo path, end to end, before every deploy.
 
 This is the local pre-deploy half of Requirement 5g. The official check is the

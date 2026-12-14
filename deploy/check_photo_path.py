@@ -1,3 +1,22 @@
+# ============================================================================
+# Prologue
+# Name:          deploy/check_photo_path.py
+# Description:   Req 5g: standalone tool for the hosted photo-path check.
+#                Makes a JPEG with GPS tags and a text file renamed to .jpg,
+#                then checks the photo downloaded back from the site for
+#                leftover EXIF or GPS data.
+# Inputs:        python deploy/check_photo_path.py make FOLDER [--from PHOTO]
+#                or  python deploy/check_photo_path.py check PHOTO
+# Outputs:       make: writes gps_test.jpg and not_a_photo.jpg. check: prints
+#                the metadata found. Exit code 0 = clean, 1 = metadata
+#                remains, 2 = unreadable.
+# Errors/notes:  Exit 2 when a file cannot be read or written. Does not import
+#                the app.
+# Collaborators: None
+# Author:        Jaycob Campos
+# Created:       2026-12-05
+# Revised:       None
+# ============================================================================
 """Requirement 5g: test files and a metadata checker for the hosted photo-path check.
 
 Req 5g is tested by hand on the hosted site after the final deploy: post a JPEG

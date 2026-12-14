@@ -1,3 +1,21 @@
+# ============================================================================
+# Prologue
+# Name:          ensemble.py
+# Description:   Scores every trained checkpoint on its own and averaged
+#                together, with and without test-time augmentation (each photo
+#                scored upright and mirrored), and picks the best ensemble on
+#                the validation split.
+# Inputs:        Every best_weights_*.pt in the project folder and the dataset
+#                splits from data_pipeline.py. Run as: python ensemble.py
+# Outputs:       Printed validation and test accuracy for each model and for
+#                the chosen ensemble.
+# Errors/notes:  Skips a checkpoint trained on a different number of
+#                categories, with a printed note.
+# Collaborators: Claude Opus 5 (AI assistant; co-author on commit f60b66c)
+# Author:        Jaycob Campos
+# Created:       2026-11-20
+# Revised:       None
+# ============================================================================
 """Score every trained checkpoint, alone and averaged together, with and without TTA.
 
     python ensemble.py

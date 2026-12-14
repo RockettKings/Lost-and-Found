@@ -1,3 +1,23 @@
+# ============================================================================
+# Prologue
+# Name:          app/model.py
+# Description:   Req 5e/5f: guesses an item's category from its photo.
+#                Rebuilds the ResNet-18 network, loads the trained weights
+#                once, and returns the top category and its confidence.
+# Inputs:        predict(image_bytes) and guess_for_form(image_bytes): the
+#                photo's bytes. MODEL_WEIGHTS_PATH (optional env var)
+#                overrides the weights file.
+# Outputs:       predict: (category, confidence). guess_for_form: (category,
+#                confidence), with category None when confidence is under
+#                CONFIDENCE_THRESHOLD (0.60).
+# Errors/notes:  Unreadable images and a missing weights file give no guess
+#                instead of raising, so the post form never breaks. Loads the
+#                model into memory on first use.
+# Collaborators: Claude Opus 5 (AI assistant; co-author on commit f60b66c)
+# Author:        Jaycob Campos
+# Created:       2026-11-20
+# Revised:       None
+# ============================================================================
 """Requirement 5e: guess an item's category from its photo.
 
 `predict(image_bytes)` is the only interface the rest of the app uses. The model

@@ -1,3 +1,24 @@
+# ============================================================================
+# Prologue
+# Name:          app/claims/service.py
+# Description:   Req 48: starts a pending claim when someone first messages
+#                the poster of an open found post. Kept out of
+#                claims/routes.py so the messages blueprint can call it
+#                without importing the claims blueprint.
+# Inputs:        start_claim_from_message(item, claimant_id): the Item being
+#                messaged about and the id of the user sending the first
+#                message.
+# Outputs:       The new pending Claim, or None when the post is lost,
+#                resolved, the user's own, already approved, or the user
+#                already has a pending claim.
+# Errors/notes:  Adds a Claim and a 'claim_submitted' Notification to the
+#                session; the caller commits. The database's partial indexes
+#                still block duplicates from two requests at once.
+# Collaborators: None
+# Author:        Jaycob Campos
+# Created:       2026-12-06
+# Revised:       None
+# ============================================================================
 """Claims that start from a conversation (Req 48). Kept apart from routes.py so the
 messages blueprint can use it without importing the claims blueprint."""
 
