@@ -2,7 +2,7 @@
 
 Nov 8, 2026 · Jaycob Campos · Updated Dec 6, 2026
 
-> **Dec 6 update.** Claims now run through Messages, and the notification inbox page is gone: the Messages badge is the only alert. The changes are in [Claims Through Messages](messages-claim-flow-requirements.md) (Reqs 47-51). The Claims, Messaging, and Notifications rows, Flow 2, the Message and Notification tables, and Hosting below are updated to match.
+> **Dec 6 update.** Claims now run through Messages, and the notification inbox page is gone: the Messages badge is the only alert. The changes are in [Final Sprint Requirements](final-sprint-requirements.md) (Reqs 47-51). The Claims, Messaging, and Notifications rows, Flow 2, the Message and Notification tables, and Hosting below are updated to match.
 
 FoundIt is a lost and found web app. Users post items, search listings, message each other privately, and claim found items through those messages. This document covers the architecture. That means the components, how data moves between them, the data model, and how we secure, host, and test the app. Our team plan is in [Sprint Plan](sprint-plan.md). The Sprint 2 acceptance criteria are in [Sprint 2 Requirements](sprint-2-requirements.md).
 

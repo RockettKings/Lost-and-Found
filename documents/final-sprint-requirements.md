@@ -1,6 +1,8 @@
-# FoundIt Requirement Artifacts: Claims Through Messages
+# FoundIt Final Sprint Requirement Artifacts: Claims Through Messages
 
 Dec 6, 2026 · Jaycob Campos
+
+These are the requirements for the Final Sprint, written with the Sprint 3 release on Sun Dec 6, 2026. The Final Sprint release is due 11:59 PM Sun Dec 13, 2026. The Final Sprint has 5 requirements worth 20 points.
 
 During testing, the team found that having separate Claim and Message paths confused users: people didn't know whether to message the poster or claim the item, and claim updates landed in a different inbox from conversations. These five requirements make Messages the one place where people contact a poster, prove an item is theirs, and hear the decision. They build on the Dec 6 change that moved claim threads into Messages and added the unread badge (commit `412460d`).
 
@@ -10,17 +12,18 @@ The claim rules from Reqs 32 and 33 stay the same. Only found posts can be claim
 
 | Req | Requirement | Owner | Pts |
 | --- | --- | --- | --- |
-| 47 | One contact button on a post | Jaycob | TBD |
-| 48 | Automated first message, and a claim started from it | Jaycob | TBD |
-| 49 | Claim decisions arrive as messages | Jaycob | TBD |
-| 50 | Messages badge replaces the notification inbox | Jaycob | TBD |
-| 51 | Automatic ownership questions by category | Jaycob | TBD |
+| 47 | One contact button on a post | Jaycob | 2 |
+| 48 | Automated first message, and a claim started from it | Jaycob | 5 |
+| 49 | Claim decisions arrive as messages | Jaycob | 5 |
+| 50 | Messages badge replaces the notification inbox | Jaycob | 3 |
+| 51 | Automatic ownership questions by category | Jaycob | 5 |
+| | **Total** | | **20** |
 
 ## Requirements
 
 ### Req 47: One contact button on a post
 
-**Owner:** Jaycob Campos · **Points:** TBD · **Description:** A post shows one button for contacting the poster, worded for the kind of post, instead of separate Message and Claim buttons.
+**Owner:** Jaycob Campos · **Points:** 2 · **Description:** A post shows one button for contacting the poster, worded for the kind of post, instead of separate Message and Claim buttons.
 
 **Acceptance criteria**
 
@@ -36,7 +39,7 @@ The claim rules from Reqs 32 and 33 stay the same. Only found posts can be claim
 
 ### Req 48: Automated first message, and a claim started from it
 
-**Owner:** Jaycob Campos · **Points:** TBD · **Description:** The first time a user contacts a poster about a post, the app adds an automated message that tells them what to say. On an open found post, that first message also starts their claim.
+**Owner:** Jaycob Campos · **Points:** 5 · **Description:** The first time a user contacts a poster about a post, the app adds an automated message that tells them what to say. On an open found post, that first message also starts their claim.
 
 **Acceptance criteria**
 
@@ -55,7 +58,7 @@ The claim rules from Reqs 32 and 33 stay the same. Only found posts can be claim
 
 ### Req 49: Claim decisions arrive as messages
 
-**Owner:** Jaycob Campos · **Points:** TBD · **Description:** The poster approves a claim or marks it not a match from inside the conversation, and the claimant hears the decision in the same thread.
+**Owner:** Jaycob Campos · **Points:** 5 · **Description:** The poster approves a claim or marks it not a match from inside the conversation, and the claimant hears the decision in the same thread.
 
 **Acceptance criteria**
 
@@ -70,7 +73,7 @@ The claim rules from Reqs 32 and 33 stay the same. Only found posts can be claim
 
 ### Req 50: Messages badge replaces the notification inbox
 
-**Owner:** Jaycob Campos · **Points:** TBD · **Description:** The bell icon and the notification inbox page are removed. The unread badge on Messages is the only alert.
+**Owner:** Jaycob Campos · **Points:** 3 · **Description:** The bell icon and the notification inbox page are removed. The unread badge on Messages is the only alert.
 
 **Acceptance criteria**
 
@@ -82,7 +85,7 @@ The claim rules from Reqs 32 and 33 stay the same. Only found posts can be claim
 
 ### Req 51: Automatic ownership questions by category
 
-**Owner:** Jaycob Campos · **Points:** TBD · **Description:** Every category has its own ownership questions, which are asked automatically, so the poster never has to write any. The poster can add up to three more if they know something only the owner would.
+**Owner:** Jaycob Campos · **Points:** 5 · **Description:** Every category has its own ownership questions, which are asked automatically, so the poster never has to write any. The poster can add up to three more if they know something only the owner would.
 
 **Acceptance criteria**
 

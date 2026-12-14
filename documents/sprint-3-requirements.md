@@ -2,13 +2,13 @@
 
 Nov 22, 2026 · Jaycob Campos
 
-Sprint 3 has 10 requirements worth 46 points, plus the Req 5g integration check, which is not pointed yet. They are due 11:59 PM Sun Nov 29, 2026. This is the last sprint, and it is short because of Thanksgiving on Thu Nov 26. Each artifact gives the owner, the description, the acceptance criteria, and how we test it. Every test runs in pytest on the separate test database unless it says otherwise. The design is in [Architecture](architecture.md), and the team and load per person are in [Sprint Plan](sprint-plan.md).
+Sprint 3 has 11 requirements worth 49 points, including the Req 5g integration check. They were due 11:59 PM Sun Nov 29, 2026, and the due date moved to Sun Dec 6, 2026 because of Thanksgiving on Thu Nov 26. Sprint 3 is the last full development sprint; the Final Sprint requirements are in [Final Sprint Requirements](final-sprint-requirements.md). Each artifact gives the owner, the description, the acceptance criteria, and how we test it. Every test runs in pytest on the separate test database unless it says otherwise. The design is in [Architecture](architecture.md), and the team and load per person are in [Sprint Plan](sprint-plan.md).
 
 ## Summary
 
 | Req | Requirement | Owner | Pts |
 | --- | --- | --- | --- |
-| 5g | Photo path integration check | Jaycob | TBD |
+| 5g | Photo path integration check | Jaycob | 3 |
 | 12 | Photo search | Jaycob | 5 |
 | 13 | Tests: category guess | Lydia | 5 |
 | 14 | Tests: photo search | Lydia | 5 |
@@ -24,7 +24,7 @@ Sprint 3 has 10 requirements worth 46 points, plus the Req 5g integration check,
 
 | Person | Sprint 3 work | Pts |
 | --- | --- | --- |
-| Jaycob | 12, 5g | 5 + 5g |
+| Jaycob | 12, 5g | 8 |
 | Khang | 30 | 5 |
 | Andrew | 45 | 8 |
 | Nick | 20, 37 | 5 |
@@ -57,7 +57,7 @@ Spillover from Sprint 2 is decided at the Sprint 2 review. Only Reqs 21, 44, and
 
 ### Req 5g: Photo path integration check
 
-**Owner:** Jaycob Campos · **Points:** TBD · **Description:** We confirm the whole photo path works end to end on the hosted site.
+**Owner:** Jaycob Campos · **Points:** 3 · **Description:** We confirm the whole photo path works end to end on the hosted site.
 
 **Acceptance criteria**
 
@@ -183,7 +183,7 @@ Spillover from Sprint 2 is decided at the Sprint 2 review. Only Reqs 21, 44, and
 
 **How tested:** this requirement is the tests. It is done when `pytest` passes in a clean checkout.
 
-**Dec 6 update:** 45b now starts the claim from the post's contact button and the first message, and checks the automated messages and the decision message. See [Claims Through Messages](messages-claim-flow-requirements.md).
+**Dec 6 update:** 45b now starts the claim from the post's contact button and the first message, and checks the automated messages and the decision message. See [Final Sprint Requirements](final-sprint-requirements.md).
 
 ## Docs
 
@@ -229,7 +229,7 @@ Sprint 3 has 7 days and a holiday in the middle, so the order matters.
 
 | Decision | Owner | Decide by |
 | --- | --- | --- |
-| Points for 5g | Jaycob | Sun Nov 22 |
+| Points for 5g | Jaycob | Decided: 3 points |
 | Whether photo search shows found posts only | Jaycob | Decided Dec 5: found posts only |
 | What a banned user can still read | Khang | Before Req 30 |
 | Which pages are main pages, and the phone width we check | Jonathan | Before Req 28d |

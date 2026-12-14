@@ -2,7 +2,7 @@
 
 Nov 8, 2026 · Jaycob Campos
 
-We have three sprints and 219 points, and we finish Sun Nov 29, 2026. The design is in [Architecture](architecture.md). What counts as done for each Sprint 2 requirement is in [Sprint 2 Requirements](sprint-2-requirements.md).
+We have three development sprints and a Final Sprint, 242 points in all, and we finish Sun Dec 13, 2026. The plan below was 219 points over three sprints; Req 5g (3 points) and the Final Sprint (Reqs 47-51, 20 points) were added later, and Sprint 3 moved to Sun Dec 6 because of Thanksgiving. The design is in [Architecture](architecture.md). What counts as done for each Sprint 2 requirement is in [Sprint 2 Requirements](sprint-2-requirements.md).
 
 ## Team
 
@@ -19,24 +19,25 @@ Each person holds two roles, and Jaycob is also Project Manager.
 
 ## Sprints
 
-Sprint 1 is lighter for midterms and Sprint 3 is lighter for Thanksgiving, so Sprint 2 carries the most work.
+Sprint 1 is lighter for midterms and Sprint 3 is lighter for Thanksgiving, so Sprint 2 carries the most work. The Final Sprint reworks claims to run through Messages.
 
 | Sprint | Due, 11:59 PM | Days | Points | Also due that night |
 | --- | --- | --- | --- | --- |
 | 1 | Sun Nov 8, 2026 | 11 | 71 | Sprint 2 requirements |
 | 2 | Sun Nov 22, 2026 | 14 | 102 | Sprint 3 requirements |
-| 3 | Sun Nov 29, 2026 | 7 | 46 | None |
+| 3 | Sun Dec 6, 2026 (moved from Sun Nov 29) | 14 | 49 | Final Sprint requirements |
+| Final | Sun Dec 13, 2026 | 7 | 20 | Presentation video, peer evaluations |
 
 ### Load per person
 
-| Person | Roles | Sprint 1 | Sprint 2 | Sprint 3 | Total |
-| --- | --- | --- | --- | --- | --- |
-| Jaycob | PM, ML Lead, ML Engineer | 14 | 21 | 5 | 40 |
-| Khang | Backend Lead, Posts, Profiles and Reports | 18 | 18 | 5 | 41 |
-| Andrew | Database and DevOps, Claims | 20 | 13 | 8 | 41 |
-| Nick | Security, Admin and Docs, Search and Browse | 11 | 19 | 5 | 35 |
-| Jonathan | Frontend Lead, Image Pipeline | 3 | 13 | 10 | 26 |
-| Lydia | QA Lead, Messaging and Notifications | 5 | 18 | 13 | 36 |
+| Person | Roles | Sprint 1 | Sprint 2 | Sprint 3 | Final | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| Jaycob | PM, ML Lead, ML Engineer | 14 | 21 | 8 | 20 | 63 |
+| Khang | Backend Lead, Posts, Profiles and Reports | 18 | 18 | 5 | 0 | 41 |
+| Andrew | Database and DevOps, Claims | 20 | 13 | 8 | 0 | 41 |
+| Nick | Security, Admin and Docs, Search and Browse | 11 | 19 | 5 | 0 | 35 |
+| Jonathan | Frontend Lead, Image Pipeline | 3 | 13 | 10 | 0 | 26 |
+| Lydia | QA Lead, Messaging and Notifications | 5 | 18 | 13 | 0 | 36 |
 
 ## Changes from the original plan
 
